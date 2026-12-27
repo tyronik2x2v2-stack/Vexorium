@@ -5,7 +5,6 @@ import { G, rand, randi, pick, clamp, angleLerp } from './state.js';
 import { Traffic } from './traffic.js';
 import { GtaMap } from './gtasa-map.js';
 import { PLACES } from './gtasa-places.js';
-import { ruPlaces } from './gtaru-places.js';
 import { RACES, SPOTS } from './races.js';
 import { ZONE_NAMES } from './gtasa-names.js';
 import { CAR_COLORS, CAR_MODELS } from './models.js';
@@ -19,19 +18,9 @@ const PARK_MODELS = ['sedan', 'hatch', 'hatch', 'suv', 'muscle', 'sedan', 'sport
 const G0 = 18; // ускорение падения
 
 export class GtaWorld {
-  static async open(renderer, scene, settings, load = null) {
-    const map = await GtaMap.open(renderer, scene, settings.graphics, './assets/gtasa/', load);
-    if (!map) return null;
-    if (load) { // «Русская зима»: все точки — у ближайшей к центру карты автомобильной дороги
-      const P = map.paths; let cx = 0, cz = 0; const hd = Object.values(map.m.cells.hd || {});
-      for (const b of hd) { cx += (b[0] + b[3]) / 2; cz += (b[2] + b[5]) / 2; }
-      if (hd.length) { cx /= hd.length; cz /= hd.length; }
-      const near = (r, car) => { let b = null, bd = Infinity; for (const i of P.around(cx, cz, r)) { if (car && !P.car(i)) continue; const d = (P.x(i) - cx) ** 2 + (P.z(i) - cz) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
-      const at = near(700, true) ?? near(1600, false) ?? near(3200, false);
-      const spawn = at == null ? { x: cx, y: 60, z: cz } : { x: P.x(at), y: P.y(at) + 1.5, z: P.z(at) };
-      return new GtaWorld(scene, map, settings, ruPlaces(spawn));
-    }
-    return new GtaWorld(scene, map, settings);
+  static async open(renderer, scene, settings) {
+    const map = await GtaMap.open(renderer, scene, settings.graphics);
+    return map && new GtaWorld(scene, map, settings);
   }
 
   constructor(scene, map, settings, places = PLACES) {
