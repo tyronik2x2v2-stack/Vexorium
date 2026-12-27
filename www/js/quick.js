@@ -18,13 +18,14 @@ const foot = (gp) => [
   ...(isNewYear() ? [['Новый год', 'ny', () => G.holiday.open()]] : []),
 ];
 const drive = (gp) => [
+  ...(G.factions?.hasCuffedNear?.() ? [['Задержанного в машину', 'car', () => gp.seatCuffed()]] : []),
   ['Двигатель', 'eng', () => gp.toggleEngine()], ['Замок', 'lock', () => gp.toggleLock()], ['Починить', 'fix', () => gp.useItem('repair')], ['Выйти', 'exit', () => gp.exitVehicle()],
   ['Телефон', 'phone', () => G.phone?.open()], ['Документы', 'doc', () => gp.passport()], ['Инвентарь', 'bag', () => gp.inventory()], ['Мой транспорт', 'car', () => gp.carMenu()],
 ];
 let el = null;
 export function closeQuick() { if (!el) return; el.remove(); el = null; input.enabled = true; }
 export function openQuick() {
-  const gp = G.gp; if (el) { closeQuick(); return; } if (!gp || gp.dead || gp.arrested || G.duel?.active || !input.enabled) return;
+  const gp = G.gp; if (el) { closeQuick(); return; } if (!gp || gp.dead || gp.arrested || G.police?.cuffedBy || G.duel?.active || !input.enabled) return;
   const list = (G.player.vehicle ? drive : foot)(gp), n = list.length; el = document.createElement('div'); el.id = 'quick'; const ring = document.createElement('div'); ring.className = 'q-ring'; let on = -1; const its = [];
   const mid = document.createElement('div'); mid.className = 'q-mid'; mid.textContent = 'Быстрое меню'; ring.append(mid);
   list.forEach(([name, ic], i) => {

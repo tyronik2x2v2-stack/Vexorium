@@ -25,6 +25,7 @@ export class Police {
     this.backupT = 0;
     this.bustT = 0;
     this.stun = 0;
+    this.cuffedBy = 0; this.cuffedName = ''; // id офицера, надевшего наручники (0 — свободен)
     this.jailT = 0;
     this.radioT = rand(20, 40);
     this.station = G.world.pois.find((p) => p.type === 'police');
@@ -78,6 +79,7 @@ export class Police {
 
   update(dt) {
     const pl = G.player;
+    if (this.cuffedBy && G.gp?.dead) this.cuffedBy = 0; // наручники слетели при смерти
     // онлайн: ловят живые игроки-полицейские, NPC-полиция не выезжает
     const W = G.online || G.mp || G.gp.arrested || G.gp.dead || this.jailT > 0 ? 0 : (G.crime?.wanted || 0);
     this.updateJail(dt);
@@ -317,10 +319,32 @@ export class Police {
     return best;
   }
 
+  // ---------- Наручники (без ареста): задержанный не может двигаться и выйти из машины ----------
+  handcuff(by) {
+    const gp = G.gp, pl = G.player;
+    if (this.cuffedBy || gp.arrested || gp.dead || this.jailT > 0) return;
+    this.cuffedBy = by?.id || 1; this.cuffedName = by?.name || 'Офицер';
+    if (pl.vehicle) gp.exitVehicle(true);
+    pl.setCarry?.(null);
+    pl.anim = 'cuffed'; pl.speed = 0; this.stun = 0;
+    chat.me(this.cuffedName, 'надел наручники на ' + G.profile.name);
+    sfx.lock();
+    notify('На вас наручники! Полицейский может посадить вас в машину и увезти в участок', 'info', 5500);
+  }
+
+  uncuff() {
+    if (!this.cuffedBy) return;
+    this.cuffedBy = 0;
+    const pl = G.player;
+    if (pl.anim === 'cuffed') pl.anim = 'walk';
+    notify('Наручники сняты', 'info', 3000);
+  }
+
   // ---------- Арест ----------
   arrest(by, surrender = false) {
     const gp = G.gp, pl = G.player;
     if (gp.arrested || gp.dead || this.jailT > 0) return;
+    this.cuffedBy = 0;
     const W = Math.max(1, G.crime?.wanted || 1);
     this.lastReason = (G.crime?.lastCrime || '').toString().slice(0, 60);
     gp.arrested = true;
@@ -360,6 +384,7 @@ export class Police {
   }
 
   toJail(time, fromSave = false) {
+    this.cuffedBy = 0;
     const pl = G.player;
     const j = this.jailPos();
     this.jailT = time;

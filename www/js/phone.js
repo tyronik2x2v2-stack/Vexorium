@@ -12,6 +12,7 @@ import { SIGN_PRICE, fare } from './taxi.js';
 import { appIcon } from './appicons.js';
 import { jobXpList } from './jobxp.js';
 import { admp } from './adminpanel.js';
+import { mountCalendar } from './calendar.js';
 
 const APPS = [
   ['nb', '⭐', 'Новичку', '#f08c00', () => !!G.nb?.has()],
@@ -21,6 +22,7 @@ const APPS = [
   ['stats', '👤', 'Профиль', '#5c7cfa'],
   ['gps', '📍', 'GPS', '#20c997'],
   ['map', '🗺', 'Карта', '#40c057'],
+  ['cal', '📅', 'Календарь', '#1971c2'],
   ['bank', '💳', 'Банк', '#2f9e44'],
   ['cars', '🚗', 'Транспорт', '#1c7ed6'],
   ['job', '💼', 'Работа', '#f08c00'],
@@ -142,6 +144,11 @@ export class Phone {
           ['Права (B)', p.licenses.car ? 'есть' : 'нет'], ['Работа', G.job ? G.job.name : 'безработный'],
           ['Организация', p.faction ? `${G.factions.f.name} (${G.factions.rankName()})` : 'нет'], ['Розыск', G.crime?.wanted ? '★'.repeat(G.crime.wanted) : 'нет'], ['В игре', `${h} ч ${m} мин`],
         ]));
+        break;
+      }
+      case 'cal': {
+        const s = this.page('Календарь', '');
+        mountCalendar(s, this.calOff || 0, (d) => { this.calOff = d === 'reset' ? 0 : (this.calOff || 0) + d; sfx.click(); this.app('cal'); });
         break;
       }
       case 'gps': {

@@ -1,9 +1,10 @@
 {
- "version": "4.72.0",
+ "version": "4.73.0",
  "date": "2026-12-27",
  "notes": [
-  "Сервер «Русская зима» возвращён на встроенный город: скачанная карта России удалена из игры — паки rumap1/rumap2 больше не качаются при входе",
-  "вечная зима и полностью отдельный мир RU сохранены"
+  "Календарь в телефоне: текущий месяц, выходные и дни PayDay ×2 (пт–вс), навигация по месяцам",
+  "Полицейские наручники как следует: /cuff больше не арестовывает сразу — задержанный в наручниках не может двигаться и выйти из машины",
+  "офицер сажает его пассажиром через быстрое меню машины (B — «Задержанного в машину»), везёт в участок и арестовывает там (/arrest) — только после доставки"
  ],
  "shell": 1,
  "shells": {
@@ -603,8 +604,8 @@
   },
   {
    "path": "css/style.css",
-   "size": 110827,
-   "hash": "1301c6f8ae075e071d1dfc1b5ba3a0886910e86ea1f0fd3a13c982a7f829b09a"
+   "size": 112359,
+   "hash": "e1b68edd56ecd18d079c1cca7f8c39d9c58ac06f06f47fe3a5aa8d2e54105ff7"
   },
   {
    "path": "fonts/russo-one-cyrillic-400-normal.woff2",
@@ -713,8 +714,8 @@
   },
   {
    "path": "js/appicons.js",
-   "size": 4550,
-   "hash": "a5e02fefa9cf8772058562607fc8ebe3298d529bccb92e53e3a41a0586baca90"
+   "size": 4716,
+   "hash": "3f3053a2c0c50ce05826a2e9f9449b9e7ba6a7b4bd9b7bbe34aa449bdabb804b"
   },
   {
    "path": "js/assets.js",
@@ -730,6 +731,11 @@
    "path": "js/breakables.js",
    "size": 20431,
    "hash": "a4c6733999aab262f43fe17bf87c7dc15d49c7f8cdb0a63e902294694843e7c3"
+  },
+  {
+   "path": "js/calendar.js",
+   "size": 3444,
+   "hash": "38b485a9583eda12348dfee3c4ea1b00a62130076c7c1c6a3e34a13e1f3c441e"
   },
   {
    "path": "js/carbody.js",
@@ -838,8 +844,8 @@
   },
   {
    "path": "js/factions.js",
-   "size": 49806,
-   "hash": "70ac54022edeace9a1a29b009e940cccd8e817e80ad5520822b814a747c546d7"
+   "size": 51641,
+   "hash": "ab15bd9ba4b21b297cf031b06a5a75c68467abeeab02dcecc4cf788e90a1dfb1"
   },
   {
    "path": "js/family.js",
@@ -888,8 +894,8 @@
   },
   {
    "path": "js/gameplay.js",
-   "size": 96552,
-   "hash": "e7298c7d902cc10dfc979cfd952168b4f1bd47aeaa735014fa72f4c3a9c8fba1"
+   "size": 99620,
+   "hash": "8d8b1adb3c118b1f3a72996f2736a518ce3d312b4ba933a3c04069dfb6f830b8"
   },
   {
    "path": "js/garage.js",
@@ -1053,8 +1059,8 @@
   },
   {
    "path": "js/net.js",
-   "size": 35515,
-   "hash": "6057424a6936370d2eebf4ecc212e1c54d8f4e04f8f4d7730f5ce77ccccd4246"
+   "size": 36221,
+   "hash": "016d2bfd125c64fd93dc4e19a6c7cf7f46ba3e76934b67e27368b516e5ad5476"
   },
   {
    "path": "js/newbie.js",
@@ -1093,8 +1099,8 @@
   },
   {
    "path": "js/phone.js",
-   "size": 21893,
-   "hash": "f16d1f34d97be9e7b51a197988c250bae02521a61bea469fbac78ff86509a490"
+   "size": 22234,
+   "hash": "5c7a2b252f1bb8c4f58dd85fd292f9268f778d264c953dd1179fb7dd45f82238"
   },
   {
    "path": "js/ping.js",
@@ -1118,8 +1124,8 @@
   },
   {
    "path": "js/police.js",
-   "size": 20571,
-   "hash": "24671a4d7c78014d1b5a3068b90ccd62b5cfb2d738545752e2f7f1ed6846d28c"
+   "size": 21827,
+   "hash": "b4f412da3dfaea7c4ab1b123ebc8fb105754951c81e1a747d7e23e3de171e1d2"
   },
   {
    "path": "js/population.js",
@@ -1133,8 +1139,8 @@
   },
   {
    "path": "js/quick.js",
-   "size": 4611,
-   "hash": "b836e22be6086d7e103dcfac1bbd63bd4dd76bac7e924dddbd4bf06a039099f8"
+   "size": 4755,
+   "hash": "83b5bd8a33e58992ddeaa9d32dd7cd1706c188969a46c2dae184e704c7603917"
   },
   {
    "path": "js/races.js",
@@ -1189,7 +1195,7 @@
   {
    "path": "js/state.js",
    "size": 1641,
-   "hash": "6c69efc7c509ec67f7b131d0f676e2f6669c3f54a83e0da27c46c16bd9213c19"
+   "hash": "c8c86b5a6bafe314b07fc44b4b6f80ab187166c6e7a5e723e406a7c86ca888e2"
   },
   {
    "path": "js/storage.js",

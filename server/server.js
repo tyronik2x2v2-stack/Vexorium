@@ -522,6 +522,8 @@ wss.on('connection', (ws, req) => {
     if (!p || players.get(p.id) !== p) return;
     if (p.duel) duelEnd(p.duel, p.duel.a === p ? p.duel.b : p.duel.a, 'соперник вышел из игры');
     for (const q of players.values()) if (q !== p && q.v?.d === p.id && (q.v.seat || 0) > 0) { q.v = null; send(q, { t: 'seatfail', reason: 'Водитель отключился — вы вышли из автомобиля' }); }
+    if (p.cuffedBy) { const t = players.get(p.cuffedBy); if (t) { send(t, { t: 'act', from: p.id, name: p.name, f: p.f, a: 'uncuff', n: 0, text: '' }); t.cuffedBy = 0; } } // задержанный офицера выходит — наручники снимаются
+    for (const q of players.values()) if (q !== p && q.cuffedBy === p.id) q.cuffedBy = 0;
     players.delete(p.id);
     freeIds.push(p.id);
     freeIds.sort((a, b) => a - b);
@@ -659,7 +661,7 @@ function handle(p, m) {
       const now = Date.now();
       if (now - p.lastAct < 300) return;
       p.lastAct = now;
-      const a = ['hit', 'su', 'cuff', 'heal', 'pass', 'lic', 'askpass', 'fine', 'finepaid', 'frisk', 'friskres', 'takegun', 'givegun'].includes(m.a) ? m.a : null;
+      const a = ['hit', 'su', 'cuff', 'uncuff', 'putcar', 'arrest', 'heal', 'pass', 'lic', 'askpass', 'fine', 'finepaid', 'frisk', 'friskres', 'takegun', 'givegun'].includes(m.a) ? m.a : null;
       const to = players.get(num(m.to));
       if (!a || !to || to === p) return;
       const why = blocks(p, to, a); if (why) { if (now - (p.whyAt || 0) > 2500) { p.whyAt = now; sys(p, why, '#ffd43b'); } return; }
@@ -668,7 +670,11 @@ function handle(p, m) {
       let text = clip(m.text, 400);
       // полицейские действия — только сотрудникам полиции и ФБР и только вблизи
       if (['fine', 'frisk', 'takegun'].includes(a) && (!LAW.includes(p.f) || d > 10)) return;
-      if (['pass', 'lic', 'heal', 'cuff', 'givegun'].includes(a) && d > 10) return;
+      if (['cuff', 'uncuff', 'putcar', 'arrest'].includes(a) && !LAW.includes(p.f)) return; // наручники и доставка — только полиция/ФБР
+      if (a === 'putcar' && d > 14) return;
+      if (a === 'arrest' && d > 16) return;
+      if (p.cuffedBy && a === 'hit') return; // в наручниках бить нельзя
+      if (['pass', 'lic', 'heal', 'cuff', 'uncuff', 'givegun'].includes(a) && d > 10) return;
       if (a === 'askpass' && (!LAW.includes(p.f) || d > 12)) return; // документы требовать может только полиция и только вблизи
       if (a === 'fine') {
         // штраф остаётся за нарушителем, пока не оплачен (сейчас или в банкомате) и подтверждён тому, кто его выписал
@@ -703,6 +709,19 @@ function handle(p, m) {
         const tw = to.acc.profile.weapons = to.acc.profile.weapons || {};
         tw[k] = Math.min(999, (tw[k] || 0) + n);
         text = k;
+      }
+      // состояние наручников на сервере: кого и кто задержал (снять/посадить/арестовать может только задержавший)
+      if (a === 'cuff') {
+        if (to.cuffedBy || !(to.w > 0)) return; // уже в наручниках или не в розыске
+        to.cuffedBy = p.id;
+      } else if (a === 'uncuff') {
+        if (to.cuffedBy !== p.id) return;
+        to.cuffedBy = 0;
+      } else if (a === 'putcar') {
+        if (to.cuffedBy !== p.id || p.v?.d !== p.id || (p.v?.seat || 0) !== 0) return; // сажать может только водитель, чей задержанный
+      } else if (a === 'arrest') {
+        if (to.cuffedBy !== p.id) return;
+        to.cuffedBy = 0;
       }
       send(to, { t: 'act', from: p.id, name: p.name, f: p.f, a, n, text });
       break;

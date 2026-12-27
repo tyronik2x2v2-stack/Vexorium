@@ -172,7 +172,7 @@ export class Factions {
     p.faction = f; p.frank = 1; p.fexp = 0; p.duty = true;
     sfx.levelup();
     chat.sys(`Вы вступили: ${F.name}. Ранг: ${F.ranks[0]}. Зарплата каждый PayDay.`);
-    if (f === 'police') chat.info('Команды: /r рация, /su [id] [звёзды] розыск, /cuff [id], /uncuff [id], /arrest у участка, /m мегафон, /wanted. Телефон → Розыск');
+    if (f === 'police') chat.info('Команды: /r рация, /su [id] [звёзды] розыск, /cuff [id], /uncuff [id], /arrest в КПЗ у участка (доставка на машине — быстрое меню B), /m мегафон, /wanted. Телефон → Розыск');
     else if (F.gang) chat.info('Команды: /f чат банды, /capture — захват территории врага (у их штаба), /quitfaction');
     else if (f === 'fbi') chat.info('Команды: /r рация, /su, /cuff, /arrest (у участка или ФБР), /wanted, /mission — спецоперация');
     else if (f === 'medic') chat.info('Команды: /heal [id] вылечить, /revive — помочь лежащему, /r рация, /mission — вызовы');
@@ -373,7 +373,15 @@ export class Factions {
     const pl = G.player;
     const t = this.findTarget(arg, 3);
     if (!t || Math.hypot(t.x - pl.x, t.z - pl.z) > 3) { notify('Подойдите ближе к подозреваемому', 'err'); return; }
-    if (t.kind === 'remote') { G.net?.act(t.id, 'cuff', 1); chat.me(this.p.name, `надел наручники на ${t.name}`); return; }
+    if (t.kind === 'remote') {
+      if (t.cuffed) { notify('Задержанный уже в наручниках', 'err'); return; }
+      if (!t.wanted) { notify('Гражданин не в розыске. Сначала /su', 'err'); return; }
+      t.cuffed = true;
+      G.net?.act(t.id, 'cuff', 1);
+      chat.me(this.p.name, `надел наручники на ${t.name}`);
+      notify('Наручники надеты. Сядьте за руль, откройте замок и посадите задержанного: быстрое меню (B) — «Задержанного в машину». Потом /arrest у участка', 'info', 6500);
+      return;
+    }
     if (t.kind === 'cop') { notify('Это ваш коллега', 'err'); return; }
     if (!t.wanted && !(t.down > 0)) { notify('Гражданин не в розыске. Сначала /su', 'err'); return; }
     if (t.flee > 0 && !(t.down > 0) && Math.random() < 0.6) { chat.tryy(this.p.name, `попытался надеть наручники на ${t.name}`, false); return; }
@@ -388,8 +396,21 @@ export class Factions {
     if (!this.needPolice()) return;
     const t = this.findTarget(arg, 3);
     if (!t || !t.cuffed) { notify('Рядом нет задержанных', 'err'); return; }
+    if (t.kind === 'remote') {
+      t.cuffed = false;
+      G.net?.act(t.id, 'uncuff', 0);
+      chat.me(this.p.name, `снял наручники с ${t.name}`);
+      return;
+    }
     t.cuffed = false; t.escort = null; t.vehicle = null; t.anim = 'walk';
     chat.me(this.p.name, `снял наручники с ${t.name || 'гражданина'}`);
+  }
+
+  // есть ли рядом мой задержанный (для пункта быстрого меню машины)
+  hasCuffedNear() {
+    const pl = G.player; if (!pl) return false;
+    if ([...G.remotes.values()].some((r) => r.cuffed && Math.hypot(r.x - pl.x, r.z - pl.z) < 14)) return true;
+    return G.peds.some((b) => b.cuffed && b.escort === pl && !b.vehicle && Math.hypot(b.x - pl.x, b.z - pl.z) < 14);
   }
 
   arrestBots() {
@@ -398,7 +419,8 @@ export class Factions {
     const st = G.world.pois.filter((x) => x.type === 'police' || x.type === 'jail' || x.type === 'fbi');
     if (!st.some((s) => Math.hypot(s.x - pl.x, s.z - pl.z) < 30)) { notify('Арестовать можно только у полицейского участка', 'err'); return; }
     const list = G.peds.filter((b) => b.cuffed && b.escort === pl);
-    if (!list.length) { notify('Нет задержанных рядом', 'err'); return; }
+    const remotes = [...G.remotes.values()].filter((r) => r.cuffed && Math.hypot(r.x - pl.x, r.z - pl.z) < 30);
+    if (!list.length && !remotes.length) { notify('Нет задержанных рядом', 'err'); return; }
     for (const b of list) {
       const pay = (150 + (b.wanted || 1) * 150) * (b.special ? 3 : 1);
       if (b.special && this.mission?.target === b) this.endMission(true);
@@ -412,6 +434,15 @@ export class Factions {
         b.dispose();
         setTimeout(() => G.ai.spawnPed(true), 20000);
       } else { b.anim = 'walk'; G.ai.reroute?.(b); }
+    }
+    // живые задержанные (сидят в машине или стоят рядом у участка): арест только здесь
+    for (const r of remotes) {
+      const pay = 150 + (r.wanted || 1) * 150;
+      G.net?.act(r.id, 'arrest', 1);
+      r.cuffed = false;
+      this.gp.addMoney(pay, 'премия за задержание');
+      chat.sys(`${r.name} помещён в КПЗ. Премия: ${fmtMoney(pay)}`);
+      this.addFexp(2);
     }
   }
 

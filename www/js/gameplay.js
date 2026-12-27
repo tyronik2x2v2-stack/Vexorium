@@ -574,8 +574,54 @@ export class Gameplay {
     return true;
   }
 
+  // Офицер (быстрое меню машины): посадить ближайшего задержанного в наручниках на пассажирское место
+  seatCuffed() {
+    const pl = G.player;
+    if (!pl.vehicle || (pl.vehicleSeat || 0) !== 0) { notify('Сначала сядьте за руль машины', 'err'); return; }
+    if (pl.vehicle.locked) { notify('Машина закрыта: откройте замок, чтобы посадить задержанного', 'err'); return; }
+    const far = [...G.remotes.values()].find((r) => r.cuffed && Math.hypot(r.x - pl.x, r.z - pl.z) < 14);
+    if (far) {
+      G.net?.act(far.id, 'putcar', 0);
+      chat.me(G.profile.name, `посадил ${far.name} в машину`);
+      notify(`${far.name} садится в машину. Везите его в участок и введите /arrest`, 'info', 4500);
+      return;
+    }
+    const bot = G.peds.find((b) => b.cuffed && b.escort === pl && !b.vehicle && Math.hypot(b.x - pl.x, b.z - pl.z) < 14);
+    if (bot) {
+      const v = pl.vehicle; let seat = 0;
+      for (let n = 1; n < v.spec.seats; n++) if (!v.passengers.has(n)) { seat = n; break; }
+      if (!seat) { notify('Нет свободных пассажирских мест', 'err'); return; }
+      v.passengers.set(seat, bot); bot.vehicle = v; bot.vehicleSeat = seat; bot.x = v.x; bot.z = v.z;
+      bot.flee = 0; bot.fight = 0; if (bot.ai) bot.ai.idle = 0;
+      chat.me(G.profile.name, `посадил ${bot.name || 'задержанного'} в машину`);
+      notify('Задержанный в машине. Везите его в участок и введите /arrest', 'info', 4500);
+      return;
+    }
+    notify('Рядом нет задержанных в наручниках', 'err');
+  }
+
+  // Задержанный: принудительная посадка пассажиром в машину офицера (минуя запрет на анимацию cuffed)
+  seatIntoCar(v) {
+    const pl = G.player;
+    if (!v || pl.vehicle || !v.spec || v.spec.seats <= 1) return false;
+    let seat = 0;
+    for (let n = 1; n < v.spec.seats; n++) {
+      const occupant = v.passengers.get(n);
+      const remoteOccupied = [...G.remotes.values()].some((r) => r !== pl && r.vehicle === v && r.vehicleSeat === n);
+      if ((!occupant || occupant === pl) && !remoteOccupied && !(v.networkBlockedSeats & (1 << n))) { seat = n; break; }
+    }
+    if (!seat) { notify('Все места в машине офицера заняты', 'err'); return false; }
+    const [doorX, doorZ] = v.exitPoint(seat);
+    pl.x = doorX; pl.z = doorZ;
+    pl.vehicle = v; pl.vehicleSeat = seat; v.passengers.set(seat, pl);
+    pl.anim = 'cuffed'; pl.speed = 0;
+    notify('Полицейский посадил вас в машину. Наручники не сняты', 'info', 4500);
+    return true;
+  }
+
   exitVehicle(force = false) {
     const pl = G.player, v = pl.vehicle;
+    if (!force && G.police?.cuffedBy && v) { notify('Вы в наручниках: выйти из машины нельзя', 'err'); return; }
     if (!v) { if (force && pl.vehicleAction?.act) { pl.anim = 'walk'; pl.update(0); } return; }
     const jump = flies(v) && v.flying && v.y - (G.world.col?.floor(v.x, v.z, v.y) ?? 0) > 6; // прыжок с парашютом
     if (!force && !jump && Math.abs(v.speed) > 4) { notify(v.kind === 'rail' ? 'Дождитесь остановки поезда' : 'Остановитесь, чтобы выйти', 'err'); return; }
