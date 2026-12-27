@@ -588,9 +588,20 @@ export class Net {
       case 'su':
         if (isLaw(m.f)) G.crime?.commit(`${m.text || 'Розыск'} (офицер ${m.name})`, Math.min(5, Number(m.n) || 1));
         break;
-      case 'cuff':
-        if (isLaw(m.f) && near < 5 && (G.crime?.wanted || 0) > 0) G.police?.arrest({ name: m.name });
+      case 'cuff': // наручники — ещё не арест: посадка в машину и тюрьма позже, у участка
+        if (isLaw(m.f) && near < 6 && (G.crime?.wanted || 0) > 0) G.police?.handcuff({ id: m.from, name: m.name });
         else if (isLaw(m.f)) chat.info(`${m.name} попытался надеть на вас наручники, но вы не в розыске`);
+        break;
+      case 'uncuff':
+        if (isLaw(m.f)) G.police?.uncuff();
+        break;
+      case 'putcar': { // офицер посадил вас в свою машину (быстрое меню)
+        const off = G.remotes.get(m.from), v = off?.car || off?.vehicle || G.vehicles?.find((q) => q.networkDriverId === m.from && q.driver === off);
+        if (v && G.police?.cuffedBy && Math.hypot(v.x - pl.x, v.z - pl.z) < 14) G.gp?.seatIntoCar?.(v);
+        break;
+      }
+      case 'arrest':
+        if (isLaw(m.f)) G.police?.arrest({ name: m.name });
         break;
       case 'heal':
         if (m.f === 'medic' && near < 6) { G.profile.health = 100; chat.info(`Медик ${m.name} вылечил вас`); }

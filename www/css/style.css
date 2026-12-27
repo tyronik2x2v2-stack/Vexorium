@@ -1146,3 +1146,21 @@ input:focus, select:focus { border-color: var(--acc); box-shadow: 0 0 0 3px rgba
   #menu .sec-title { min-height: 22px; margin-bottom: 4px; }
   #menu .menu-footer { bottom: calc(var(--sb) + 6px); font-size: 11px; }
 }
+
+/* Календарь (приложение телефона) */
+.cal { padding: 6px 2px 2px; color: #e8eef7; }
+.cal-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal-t { font-weight: 700; font-size: 16px; letter-spacing: .02em; }
+.cal-nav { width: 34px; height: 34px; border: 0; border-radius: 10px; background: #2b3a52; color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
+.cal-nav:active { background: #3b4f71; }
+.cal-wd, .cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-wd span { text-align: center; font-size: 11px; color: #9db4d4; padding: 2px 0; }
+.cal-d { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 9px; background: #22314a; }
+.cal-d.empty { background: transparent; }
+.cal-d.we { background: #2b3f63; color: #bcd3ff; }
+.cal-d.today { background: #e03131; color: #fff; font-weight: 700; }
+.cal-d i { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 50%; background: #ffd43b; }
+.cal-f { margin-top: 10px; font-size: 12.5px; line-height: 1.45; color: #c9d8ee; }
+.cal-hint { margin-top: 5px; color: #93a9c9; }
+.cal-hint i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ffd43b; margin-right: 2px; }
+.cal-to { margin-top: 8px; border: 0; border-radius: 9px; background: #2b3a52; color: #fff; padding: 7px 12px; font-size: 12.5px; cursor: pointer; }
