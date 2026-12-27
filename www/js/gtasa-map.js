@@ -204,7 +204,7 @@ export class GtaMap {
   }
 
   constructor(renderer, scene, quality, base, m, load = null) {
-    this.load = load; this.gl = renderer.getContext(); this.m = m; this.base = base; this.scene = scene; this.cell = m.cell;
+    this.loadBytes = load; this.gl = renderer.getContext(); this.m = m; this.base = base; this.scene = scene; this.cell = m.cell;
     const cls = Uint8Array.from(atob(m.texClass), (c) => c.charCodeAt(0));
     this.tex = new Textures(renderer, m.texSizes, cls, base, quality, load);
     this.u = { uPost: { value: 0 }, uFade: { value: 1 }, uNight: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uAmb: { value: new THREE.Vector3(0.2, 0.2, 0.2) }, uSun: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() }, ...snowU };
@@ -260,7 +260,7 @@ void main(){ vec2 p=vW.xz; float t=uTime;
   async loadCell(c) {
     c.st = 1; const ids = [];
     try {
-      const buf = this.load ? await this.load(`${c.n}/${c.k}.bin`) : await (async () => { const r = await fetch(`${this.base}${c.n}/${c.k}.bin`); if (!r.ok) throw httpError(r.status, c.n + '/' + c.k); return r.arrayBuffer(); })();
+      const buf = this.loadBytes ? await this.loadBytes(`${c.n}/${c.k}.bin`) : await (async () => { const r = await fetch(`${this.base}${c.n}/${c.k}.bin`); if (!r.ok) throw httpError(r.status, c.n + '/' + c.k); return r.arrayBuffer(); })();
       if (c.drop) throw null;
       const hl = new Uint32Array(buf, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), base = 4 + hl;
       const slots = h.tex.map((id) => { if (id < 0) return null; const s = this.tex.acquire(id); ids.push(s); return s; });
