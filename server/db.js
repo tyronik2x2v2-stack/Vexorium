@@ -79,9 +79,19 @@ class PgStore {
   ownKey(k) { return this.ns ? k.startsWith(this.ns + ':') : !k.includes(':'); }
   async init() {
     const { default: pg } = await import('pg');
-    this.pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false }, max: 4 });
-    await this.pool.query('CREATE TABLE IF NOT EXISTS crp_accounts (name TEXT PRIMARY KEY, data JSONB NOT NULL)');
-    await this.pool.query('CREATE TABLE IF NOT EXISTS crp_kv (k TEXT PRIMARY KEY, v JSONB NOT NULL)');
+    this.pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false }, max: 4, connectionTimeoutMillis: 8000 });
+    // бесплатный Neon засыпает: первый запрос будит базу — повторяем подключение при старте, а не висим молча
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await this.pool.query('CREATE TABLE IF NOT EXISTS crp_accounts (name TEXT PRIMARY KEY, data JSONB NOT NULL)');
+        await this.pool.query('CREATE TABLE IF NOT EXISTS crp_kv (k TEXT PRIMARY KEY, v JSONB NOT NULL)');
+        break;
+      } catch (e) {
+        console.error(`Хранилище: Postgres недоступен (попытка ${attempt}):`, e.message);
+        if (attempt >= 6) throw e;
+        await new Promise((r) => setTimeout(r, Math.min(15000, attempt * 3000)));
+      }
+    }
     this.cache = new Map();
     this.pending = new Map();
     setInterval(() => this.flush(), 3000).unref();

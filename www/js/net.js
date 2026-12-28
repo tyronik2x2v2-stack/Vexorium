@@ -83,9 +83,9 @@ export class Net {
       }
       const isCurrent = () => this.ws === socket && this.socketSeq === socketSeq;
       timer = setTimeout(() => {
-        finish({ ok: false, error: 'Сервер не отвечает. Бесплатный сервер может просыпаться до минуты — попробуйте ещё раз.' });
+        finish({ ok: false, error: 'Сервер не отвечает. Бесплатный сервер может просыпаться до двух минут — попробуйте ещё раз.' });
         try { socket.close(); } catch {}
-      }, extra.reconnect ? 12000 : 60000);
+      }, extra.reconnect ? 12000 : 115000);
 
       socket.onopen = () => {
         if (!isCurrent()) return;
@@ -285,7 +285,17 @@ export class Net {
   }
   cmd(c, args) { this.send({ t: 'cmd', c, a: args }); }
 
-  connect(profile) {
+  // Бесплатный сервер может спать и просыпаться дольше одной попытки — повторяем подключение вместо «недоступен»
+  async connect(profile) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt) await new Promise((r) => setTimeout(r, 2000));
+      if (await this._connectOnce(profile)) return true;
+      if (this.connected) return true;
+    }
+    return false;
+  }
+
+  _connectOnce(profile) {
     return new Promise((resolve) => {
       let done = false;
       const finish = (ok) => { if (!done) { done = true; resolve(ok); } };
@@ -295,7 +305,7 @@ export class Net {
         finish(false);
         return;
       }
-      const to = setTimeout(() => { finish(false); try { this.ws.close(); } catch {} }, this.url.startsWith('relay:') ? 20000 : 60000);
+      const to = setTimeout(() => { finish(false); try { this.ws.close(); } catch {} }, this.url.startsWith('relay:') ? 20000 : 45000);
       this.ws.onopen = () => {
         this.ws.send(JSON.stringify({ t: 'join', name: profile.name, skin: profile.skin, level: profile.level, f: profile.faction || '', w: profile.wanted || 0 }));
       };
