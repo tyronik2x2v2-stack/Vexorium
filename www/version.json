@@ -1,9 +1,12 @@
 {
- "version": "4.73.1",
+ "version": "4.74.0",
  "date": "2026-12-28",
  "notes": [
-  "Исправлена недоступность сервера после сна бесплатного Render: клиент теперь повторяет подключение (до трёх попыток) и дольше ждёт пробуждения при входе",
-  "сервер при старте повторяет подключение к базе Postgres вместо зависания"
+  "Интерфейс в стиле референса: большая круглая мини-карта (168px) с подсказкой навигатора под ней — ближайший объект и расстояние",
+  "зелёные кнопки сверху справа",
+  "пилюли здоровья, брони, голода и денег с живыми цифрами",
+  "карточка игрока с аватаркой, уровнем, ID и датой слева внизу",
+  "увеличенный спидометр по центру"
  ],
  "shell": 1,
  "shells": {
@@ -13,8 +16,8 @@
  "files": [
   {
    "path": "index.html",
-   "size": 39640,
-   "hash": "678ae93f97055db6694056fc725add08743954a6a6b002ead0427bd47c2aa9c2"
+   "size": 39883,
+   "hash": "cea79964eeda77e2c80d4efa0f4129dec98aa3980e6fc76b7525c4c6bfebd24c"
   },
   {
    "path": "account-email.html",
@@ -588,8 +591,8 @@
   },
   {
    "path": "css/hud.css",
-   "size": 14444,
-   "hash": "81a79fcd6a6170c230fa6cda270ff82e81e7c5a0122d05de0a1cedb20c7cfee4"
+   "size": 18329,
+   "hash": "5139cb97748de2167c1a765b2c416702f931e1abf1befc6fbe38652edf18a3de"
   },
   {
    "path": "css/map.css",
@@ -603,8 +606,8 @@
   },
   {
    "path": "css/style.css",
-   "size": 112359,
-   "hash": "e1b68edd56ecd18d079c1cca7f8c39d9c58ac06f06f47fe3a5aa8d2e54105ff7"
+   "size": 112433,
+   "hash": "be5bb1ddd4ed56e935a688162346e7fbb9fdd5bd5f23b6e01fb2ef3b4537ce87"
   },
   {
    "path": "fonts/russo-one-cyrillic-400-normal.woff2",
@@ -963,8 +966,8 @@
   },
   {
    "path": "js/hud.js",
-   "size": 6731,
-   "hash": "934621213306827d56630922356c6ba89d95bea45fe0830c9a78024821846653"
+   "size": 8260,
+   "hash": "23209d23bb6aa0bf985508a1462b17b3c7b7bdddf152a86a2d35579c8b5e9c1a"
   },
   {
    "path": "js/input.js",
@@ -1194,7 +1197,7 @@
   {
    "path": "js/state.js",
    "size": 1641,
-   "hash": "0b9f1c0a42571354c32e91ea50aa25bf612d7a5d9487fc9bbf73bb81102909a8"
+   "hash": "17ee9c2c7d7dbb4c35a281646c5cdefaa994ef72b341dd3f9c8951ba92f23d3e"
   },
   {
    "path": "js/storage.js",
