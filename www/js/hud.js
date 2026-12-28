@@ -71,20 +71,45 @@ export function drawStars(n) {
   el.classList.toggle('hidden', !n);
 }
 
+let navT = 0;
+function updateMmNav(pl) {
+  const el = $('mm-nav'); if (!el || !pl) return;
+  const pois = G.world?.pois || [];
+  let name = '', tx = 0, tz = 0;
+  if (G.waypoint) {
+    tx = G.waypoint.x; tz = G.waypoint.z;
+    let bd = Infinity;
+    for (const q of pois) { const d = Math.hypot(q.x - tx, q.z - tz); if (d < bd) { bd = d; name = q.name || ''; } }
+  } else {
+    let bd = Infinity;
+    for (const q of pois) { if (!q.name) continue; const d = Math.hypot(q.x - pl.x, q.z - pl.z); if (d < bd) { bd = d; name = q.name; tx = q.x; tz = q.z; } }
+  }
+  const dist = Math.hypot(tx - pl.x, tz - pl.z);
+  const show = !!name && dist < 1500;
+  el.classList.toggle('hidden', !show);
+  if (show) { $('mm-nav-name').textContent = name; $('mm-nav-dist').textContent = Math.round(dist) + ' м · Навигатор'; }
+}
+
 export function drawHud() {
   const p = G.profile, pl = G.player, hh = Math.floor(G.time / 60), mm = Math.floor(G.time % 60), time = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   const key = [time, p.name, G.playerId, p.cash, p.bank, Math.round(p.health), Math.round(p.armor || 0), Math.round(p.hunger), Math.round(pl.stamina), p.level, p.exp].join('|');
   if (key !== last) {
     last = key;
-    $('hud-time').textContent = $('ph-time').textContent = time; $('hud-name').textContent = p.name; $('hud-id').textContent = 'ID ' + (G.playerId ?? '—');
+    const rn = new Date(), real = `${String(rn.getDate()).padStart(2, '0')}.${String(rn.getMonth() + 1).padStart(2, '0')}.${rn.getFullYear()} ${String(rn.getHours()).padStart(2, '0')}:${String(rn.getMinutes()).padStart(2, '0')}`;
+    $('hud-time').textContent = real; $('ph-time').textContent = time; $('hud-name').textContent = p.name; $('hud-id').textContent = 'ID ' + (G.playerId ?? '—');
+    const av = $('hud-av'); if (av) av.textContent = (p.name || '?')[0].toUpperCase();
     if (cash != null && Math.round(p.cash) !== Math.round(cash)) { const d = p.cash - cash; delta(d, why); again($('hud-money'), d > 0 ? 'up' : 'down'); }
     why = ''; cash = p.cash; $('hud-money').textContent = '$ ' + digits(p.cash);
     if (bank !== p.bank) { bank = p.bank; $('hud-bank').textContent = '$ ' + digits(p.bank || 0); }
-    bar('health', p.health, 25); bar('armor', p.armor || 0); bar('hunger', p.hunger, 20); $('hb-stam').style.width = pl.stamina + '%'; $('hb-stam').parentElement.classList.toggle('full', pl.stamina >= 99);
+    bar('health', p.health, 25); bar('armor', p.armor || 0); bar('hunger', p.hunger, 20);
+    const hn = document.querySelector('.vb.hp .vt b'), an = document.querySelector('.vb.ar .vt b'), fn = document.querySelector('.vb.fd .vt b');
+    if (hn) hn.textContent = Math.ceil(p.health); if (an) an.textContent = Math.round(p.armor || 0); if (fn) fn.textContent = Math.round(p.hunger); $('hb-stam').style.width = pl.stamina + '%'; $('hb-stam').parentElement.classList.toggle('full', pl.stamina >= 99);
     if (hp != null && hp - p.health >= 2) hurtFlash((hp - p.health) / 30); hp = p.health; $('hurt').classList.toggle('low', p.health > 0 && p.health <= 25);
     if (lvl != null && p.level > lvl) banner('Новый уровень', `Теперь у вас ${p.level} уровень`, 'lvl'); lvl = p.level;
     $('hud-lvl').textContent = p.level; $('hud-exp').textContent = `${p.exp}/${expNeed(p.level)}`; $('hb-exp').style.width = clamp((p.exp / expNeed(p.level)) * 100, 0, 100) + '%';
   }
+  const nnow = performance.now();
+  if (nnow - navT > 300) { navT = nnow; updateMmNav(pl); }
   drawGun();
   const v = pl.vehicle; if (v !== car) { car = v; if (v?.spec?.name) areaTitle(v.spec.name, 'car'); }
   const now = performance.now(); if (now - zoneT < 700) return; zoneT = now;
