@@ -84,13 +84,15 @@
 .hud-vit.safe .vb.ar { opacity: 1; } .hud-vit.safe .vb.ar .ic { color: #6df08a; } .hud-vit.safe .vb.ar .vt { background: rgba(24,74,40,.8); } .hud-vit.safe .vb.ar .vt b { font-size: 0; } .hud-vit.safe .vb.ar .vt b::after { content: 'ЗАЩИТА'; font: 400 calc(10px * var(--s))/1 var(--fh); color: #aef5bf; }
 
 /* ===== HUD по референсу (4.74.0): зелёные кнопки, пилюли виталов/денег, карточка игрока слева внизу ===== */
-#minimap-wrap { width: 168px; height: 168px; border-width: 3px; }
-#mm-nav { position: absolute; left: max(10px, env(safe-area-inset-left)); top: 188px; z-index: 3; display: flex; flex-direction: column; gap: 1px; max-width: 190px; padding: 7px 11px; border-radius: 12px; background: rgba(10,12,20,.72); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(6px); pointer-events: none; }
+:root { --tbs: 52px; }
+#minimap-wrap { width: min(168px, 30vh, 28vw); height: min(168px, 30vh, 28vw); border-width: 3px; }
+#mm-nav { position: absolute; left: max(10px, env(safe-area-inset-left)); top: calc(18px + min(168px, 30vh, 28vw)); z-index: 3; display: flex; flex-direction: column; gap: 1px; max-width: 190px; padding: 7px 11px; border-radius: 12px; background: rgba(10,12,20,.72); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(6px); pointer-events: none; }
 #mm-nav-name { color: #fff; font-weight: 800; font-size: 13px; line-height: 1.2; }
 #mm-nav-dist { color: #8ce99a; font-weight: 700; font-size: 11.5px; }
-#chat, #chat-input-wrap { left: calc(max(10px, env(safe-area-inset-left)) + 182px); }
-#hud #top-buttons { order: -1; margin-top: 0; }
-.tb { width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(180deg, #42d871, #1fa855); border: 1px solid rgba(255,255,255,.4); box-shadow: 0 4px 12px rgba(0,0,0,.45); }
+#chat, #chat-input-wrap { left: calc(max(10px, env(safe-area-inset-left)) + 8px + min(168px, 30vh, 28vw)); }
+#chat { width: min(540px, max(180px, calc(100vw - 40px - min(168px, 30vh, 28vw) - 8 * var(--tbs) - 62px))); }
+#hud #top-buttons { order: -1; margin-top: 0; max-width: calc(100vw - 20px); }
+.tb { width: var(--tbs); height: var(--tbs); border-radius: 16px; background: linear-gradient(180deg, #42d871, #1fa855); border: 1px solid rgba(255,255,255,.4); box-shadow: 0 4px 12px rgba(0,0,0,.45); }
 .tb .ic { width: 24px; height: 24px; }
 .tb-menu { background: linear-gradient(180deg, var(--vx), var(--vx2)); }
 .hud-main { align-items: flex-start; }
@@ -114,13 +116,32 @@
 #hud-bl .hud-id { border-radius: 999px; padding: 4px 9px; }
 #speedo { display: flex; align-items: center; gap: 16px; padding: 10px 22px; border-radius: 20px; }
 #sp-speed { font-size: 42px; }
+@media (max-width: 1100px) { :root { --tbs: 46px; } }
 @media (max-width: 900px) {
-  #minimap-wrap { width: 132px; height: 132px; }
-  #mm-nav { top: 152px; max-width: 150px; }
-  #chat, #chat-input-wrap { left: calc(max(10px, env(safe-area-inset-left)) + 146px); }
-  .tb { width: 46px; height: 46px; border-radius: 14px; }
+  :root { --tbs: 42px; }
+  #mm-nav { max-width: 150px; }
+  .cl { font-size: 12px; }
   #sp-speed { font-size: 34px; }
+}
+@media (max-width: 600px) {
+  :root { --tbs: 36px; }
+  #btn-mic { display: none; }
 }
 @media (pointer: coarse) {
   #hud-bl { bottom: 168px; }
+}
+@media (max-height: 480px) {
+  .vb { padding: 3px 32px 3px 6px; }
+  .vt { width: 56px; }
+  #hud .hud-money { font-size: 17px; }
+  .sp-dial { width: 84px; height: 84px; }
+  #sp-speed { font-size: 30px; }
+  #speedo { padding: 6px 14px; gap: 10px; }
+}
+@media (pointer: coarse) and (max-height: 480px) {
+  #hud-bl { bottom: 162px; padding: 6px 10px 6px 6px; }
+  .hb-av { width: 38px; height: 38px; font-size: 18px; border-radius: 11px; }
+  #hud-bl .hud-name { font-size: 13px; }
+  .hb-pill { font-size: 10px; padding: 2px 7px; }
+  .hb-pill .xp { width: 26px; }
 }
