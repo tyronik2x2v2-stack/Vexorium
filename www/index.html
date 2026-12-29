@@ -255,7 +255,7 @@
   <div id="joystick"><div id="joy-knob"></div></div>
 
   <div id="controls">
-    <button class="cb big hidden" id="btn-action" data-act="action"><span id="action-label">Действие</span></button>
+    <button class="cb big hidden" id="btn-action" data-act="action" aria-label="Действие"><span class="act-ico"><svg class="ic"><use href="#i-bolt"/></svg></span><span id="action-label">Действие</span><span class="act-key">E</span></button>
     <div class="foot-ctrl">
       <button class="cb" id="btn-enter" data-act="enter" title="Сесть в транспорт" aria-label="Сесть в транспорт"><svg class="ic"><use href="#i-car"/></svg></button>
       <button class="cb fire hidden" id="btn-fire" data-act="fire"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
@@ -316,21 +316,22 @@
     <div class="pause-card">
       <div class="pause-side">
         <img class="pause-logo" src="img/logo.jpg" alt="">
+        <div class="pause-title">Главное меню</div>
         <div class="pause-name" id="pause-name"></div>
         <div class="pause-sub" id="pause-sub"></div>
         <div class="pause-stats" id="pause-stats"></div>
       </div>
       <div class="pause-btns">
-        <button class="pbtn primary" data-p="resume">▶ Продолжить</button>
-        <button class="pbtn vx" data-p="donate"><svg class="ic" viewBox="0 0 24 24"><path d="M12 1.5 21 6.7v10.6l-9 5.2-9-5.2V6.7z" fill="#ffc42e" stroke="none"/><path d="m7.4 8.2 3.3 8h2.6l3.3-8h-2.5L12 13.6 9.9 8.2z" fill="#7a3c00" stroke="none"/></svg> Донат и VX PASS</button>
-        <button class="pbtn" data-p="phone"><svg class="ic"><use href="#i-phone"/></svg> Телефон</button>
-        <button class="pbtn" data-p="map"><svg class="ic"><use href="#i-map"/></svg> Карта штата</button>
-        <button class="pbtn" data-p="daily"><svg class="ic"><use href="#i-star"/></svg> Задания дня</button>
-        <button class="pbtn" data-p="settings">⚙ Настройки</button>
-        <button class="pbtn" data-p="layout"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg> Расположение кнопок</button>
-        <button class="pbtn" data-p="help">? Помощь и команды</button>
-        <button class="pbtn warn" data-p="lobby">⇦ Выйти в лобби</button>
-        <button class="pbtn danger" data-p="quit">⏻ Выйти из игры</button>
+        <button class="pbtn primary" data-p="resume"><span class="pbtn-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="pbtn-t"><b>Продолжить</b><small>Вернуться в игру</small></span></button>
+        <button class="pbtn vx" data-p="donate"><span class="pbtn-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M12 1.5 21 6.7v10.6l-9 5.2-9-5.2V6.7z" fill="#ffc42e" stroke="none"/><path d="m7.4 8.2 3.3 8h2.6l3.3-8h-2.5L12 13.6 9.9 8.2z" fill="#7a3c00" stroke="none"/></svg></span><span class="pbtn-t"><b>Донат и VX PASS</b><small>Привилегии и валюта VX</small></span></button>
+        <button class="pbtn" data-p="phone"><span class="pbtn-ic"><svg class="ic"><use href="#i-phone"/></svg></span><span class="pbtn-t"><b>Телефон</b><small>Приложения и звонки</small></span></button>
+        <button class="pbtn" data-p="map"><span class="pbtn-ic"><svg class="ic"><use href="#i-map"/></svg></span><span class="pbtn-t"><b>Карта штата</b><small>Метка GPS на карте</small></span></button>
+        <button class="pbtn" data-p="daily"><span class="pbtn-ic"><svg class="ic"><use href="#i-star"/></svg></span><span class="pbtn-t"><b>Задания дня</b><small>Награды за задания</small></span></button>
+        <button class="pbtn" data-p="settings"><span class="pbtn-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9 19 19M19 5l-2.1 2.1M7.1 16.9 5 19"/></svg></span><span class="pbtn-t"><b>Настройки</b><small>Графика, звук и управление</small></span></button>
+        <button class="pbtn" data-p="layout"><span class="pbtn-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg></span><span class="pbtn-t"><b>Расположение кнопок</b><small>Свои кнопки под палец</small></span></button>
+        <button class="pbtn" data-p="help"><span class="pbtn-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.3 2.3c-.6.3-.9.7-.9 1.4v.4"/><circle cx="12" cy="16.8" r=".7" fill="currentColor" stroke="none"/></svg></span><span class="pbtn-t"><b>Помощь и команды</b><small>Подсказки по игре</small></span></button>
+        <button class="pbtn warn" data-p="lobby"><span class="pbtn-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5.5v-5h-5v5H4z"/></svg></span><span class="pbtn-t"><b>Выйти в лобби</b><small>В главное меню лаунчера</small></span></button>
+        <button class="pbtn danger" data-p="quit"><span class="pbtn-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v7"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg></span><span class="pbtn-t"><b>Выйти из игры</b><small>Сохранить и закрыть</small></span></button>
       </div>
     </div>
   </div>
