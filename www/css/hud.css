@@ -258,3 +258,50 @@
   .pause-card, #controls .cb.big { animation: none !important; }
   .pbtn { transition: none; }
 }
+
+/* ===== HUD 4.81.0: тёмное стекло вместо кричащего зелёного; компактно на телефонах в ландшафте ===== */
+/* размер верхних кнопок зависит и от высоты: на телефоне поперёк ширина большая, а высота маленькая */
+:root { --tbs: 46px; }
+@media (max-width: 1100px) { :root { --tbs: 42px; } }
+@media (max-width: 900px) { :root { --tbs: 40px; } }
+@media (max-width: 600px) { :root { --tbs: 36px; } }
+@media (max-height: 520px) { :root { --tbs: 38px; } }
+@media (max-height: 380px) { :root { --tbs: 34px; } }
+/* верхние кнопки — одна тёмная стеклянная плашка с белыми иконками; донат — золотой, меню — красное */
+#top-buttons { gap: 6px; padding: 5px; border-radius: 18px; background: rgba(10,12,20,.55); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 6px 20px rgba(0,0,0,.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.tb { width: var(--tbs); height: var(--tbs); border-radius: 13px; background: linear-gradient(180deg, rgba(52,58,78,.92), rgba(20,24,36,.92)); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 10px rgba(0,0,0,.4); color: #eef1f8; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: transform .12s ease; }
+.tb .ic { width: calc(var(--tbs) * .48); height: calc(var(--tbs) * .48); }
+.tb:active { transform: scale(.92); }
+.tb-vx { border-color: rgba(255,196,46,.5); }
+.tb-menu { background: linear-gradient(180deg, #ff3045, #b81c2c); border-color: rgba(255,255,255,.25); }
+/* виталы и оружие — одна стеклянная карточка, полоски вровень без «ступеньки» */
+.hud-main { background: linear-gradient(180deg, rgba(18,21,32,.78), rgba(10,12,20,.72)); border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 8px 10px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.vb { background: transparent; border: 0; padding: 2px 32px 2px 2px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.vb:nth-child(2), .vb:nth-child(3) { margin-left: 0; margin-right: 0; }
+.vt { width: calc(84px * var(--s)); height: calc(11px * var(--s)); }
+#hud-gun { width: calc(58px * var(--s)); height: calc(58px * var(--s)); }
+/* деньги тише: нал меньше, банк — приглушённая пилюля */
+.hud-cash { padding: 5px 12px 5px 7px; margin-top: 6px; }
+#hud .hud-money { font-size: 19px; }
+.hud-bank { font-size: 11px; background: rgba(255,255,255,.07); }
+/* навигатор слева — одна строка с многоточием: карточка игрока ниже больше не налезает на неё */
+#mm-nav { flex-direction: row; align-items: center; gap: 7px; max-width: 210px; padding: 5px 11px; border-radius: 999px; }
+#mm-nav-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+#mm-nav-dist { font-size: 11px; white-space: nowrap; }
+@media (max-height: 520px) {
+  #hud-bl { top: calc(54px + min(168px, 30vh, 28vw)); bottom: auto; }
+  #vx-mark { display: none; }
+}
+/* игрок слева компактнее, аватар в фирменном красном */
+#hud-bl { padding: 6px 12px 6px 6px; border-radius: 15px; }
+.hb-av { width: 40px; height: 40px; border-radius: 12px; font-size: 19px; background: linear-gradient(160deg, #ff5a6a, #c81e30); }
+#hud-bl .hud-name { font-size: 14px; }
+@media (pointer: coarse) and (max-height: 420px) { .hb-av { width: 34px; height: 34px; font-size: 16px; } }
+/* ручка джойстика меньше и не такая яркая */
+#joy-knob { width: 38%; height: 38%; margin: -19% 0 0 -19%; background: radial-gradient(circle at 40% 35%, rgba(255,255,255,.95), rgba(178,186,203,.72)); }
+/* водяной знак и FPS тише */
+#vx-mark { font-size: 12px; opacity: .65; }
+#fps { color: rgba(255,255,255,.5); }
+/* устаревшие строки чата не исчезают совсем, а остаются приглушёнными */
+.cl.faded { opacity: .55; transform: none; }
+@media (prefers-reduced-motion: reduce) { .tb { transition: none; } }
