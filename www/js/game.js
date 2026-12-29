@@ -137,10 +137,8 @@ export async function startGame({ profile, server, settings, net: authNet, saveP
   onLoad?.('Загрузка карты...', 0.3);
   await tick();
   // Карта GTA San Andreas — из приватного локального пакета www/assets/gtasa/. Без пакета — встроенный город.
-  // «Русская зима» — встроенный город и вечная зима (скачанная карта России удалена в 4.72.0).
   let mapError = null;
-  if (server?.ru || G.ruWorld) G.ruWorld = true; // второй сервер «Русская зима»: только встроенный город, без GTA
-  G.world = G.ruWorld ? null : await GtaWorld.open(renderer, scene, settings).catch((e) => { console.error('[GTA SA]', e); mapError = e; return null; });
+  G.world = await GtaWorld.open(renderer, scene, settings).catch((e) => { console.error('[GTA SA]', e); mapError = e; return null; });
   useZones(G.world ? 'sa' : 'v');
   if (!G.world) await loadCity((k) => onLoad?.('Загрузка города...', 0.3 + k * 0.2), renderer);
   if (!G.world) { G.world = new World(scene, settings.graphics); G.world.drawDistance = settings.drawDistance; }
