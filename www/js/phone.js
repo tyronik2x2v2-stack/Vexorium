@@ -14,6 +14,7 @@ import { jobXpList } from './jobxp.js';
 import { admp } from './adminpanel.js';
 import { mountCalendar } from './calendar.js';
 import { claimCalGift } from './daily.js';
+import { gymOf, gymLevel } from './gym.js';
 
 const APPS = [
   ['nb', '⭐', 'Новичку', '#f08c00', () => !!G.nb?.has()],
@@ -142,6 +143,7 @@ export class Phone {
         this.page('Профиль', this.rows([
           ['Имя', p.name], ['ID', G.playerId], ['Сервер', G.serverName], ['Уровень', p.level], ['Опыт', `${p.exp}/${expNeed(p.level)}`],
           ['Наличные', fmtMoney(p.cash)], ['Банк', fmtMoney(p.bank)], ['Здоровье', Math.round(p.health)], ['Сытость', Math.round(p.hunger)],
+          ['Сила удара (спортзал)', `${gymLevel(gymOf(p).strPts).lvl}/10`], ['Выносливость (спортзал)', `${gymLevel(gymOf(p).staPts).lvl}/10`],
           ['Права (B)', p.licenses.car ? 'есть' : 'нет'], ['Работа', G.job ? G.job.name : 'безработный'],
           ['Организация', p.faction ? `${G.factions.f.name} (${G.factions.rankName()})` : 'нет'], ['Розыск', G.crime?.wanted ? '★'.repeat(G.crime.wanted) : 'нет'], ['В игре', `${h} ч ${m} мин`],
         ]));

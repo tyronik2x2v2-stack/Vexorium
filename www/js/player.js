@@ -11,9 +11,10 @@ import { locked, stopFight } from './fight.js';
 import { startJump, endJump, stepJump, landJump, poseOf, DOWN } from './jump.js';
 import { setDoor, seatOf } from './cardoors.js';
 import { serviceTick } from './service.js';
+import { stamDrainMul, stamRegenMul } from './gym.js';
 
 // позы, которые прерываются движением
-const STILL_ANIMS = new Set(['sit', 'wave', 'beg', 'handsup', 'phone', 'lie', 'dance']);
+const STILL_ANIMS = new Set(['sit', 'wave', 'beg', 'handsup', 'phone', 'lie', 'dance', 'pushup', 'gymrun', 'bench']);
 
 const fpq = new THREE.Quaternion(), fpv = new THREE.Vector3();
 
@@ -158,8 +159,8 @@ export class Player extends Ped {
     if (locked(this)) { mx = my = 0; this.cur = 0; } // пока идёт удар, бойца двигает сам удар
     const len = Math.hypot(mx, my);
     if (this.carry) run = false;
-    if (run && len > 0.1 && this.stamina > 0) this.stamina = Math.max(0, this.stamina - dt * 8);
-    else this.stamina = Math.min(100, this.stamina + dt * 12);
+    if (run && len > 0.1 && this.stamina > 0) this.stamina = Math.max(0, this.stamina - dt * 8 * stamDrainMul(G.profile));
+    else this.stamina = Math.min(100, this.stamina + dt * 12 * stamRegenMul(G.profile));
     if (this.stamina <= 0) run = false;
     let target = 0;
     // одышка: после долгого бега персонаж останавливается и переводит дух
@@ -168,7 +169,7 @@ export class Player extends Ped {
       if (this.anim === 'walk' && !this.carry) { this.anim = 'tired'; this.tiredT = Math.min(6, 2 + this.runT * 0.3); }
       this.runT = 0;
     }
-    if (this.anim === 'tired') { this.tiredT -= dt; this.stamina = Math.min(100, this.stamina + dt * 10); if (this.tiredT <= 0) this.anim = 'walk'; }
+    if (this.anim === 'tired') { this.tiredT -= dt; this.stamina = Math.min(100, this.stamina + dt * 10 * stamRegenMul(G.profile)); if (this.tiredT <= 0) this.anim = 'walk'; }
     if (run && len > 0.1 && this.stamina > 0) this.runT = (this.runT || 0) + dt;
     else if (len > 0.1) this.runT = Math.max(0, (this.runT || 0) - dt * 0.5);
     if (len > 0.1) {
