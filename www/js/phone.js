@@ -63,6 +63,8 @@ export class Phone {
 
   open(app) {
     this.isOpen = true;
+    this._closeTok = (this._closeTok || 0) + 1; // отменяем незавершённое закрытие
+    document.querySelector('.phone-body')?.classList.remove('closing');
     input.enabled = false;
     $('phone').classList.remove('hidden');
     sfx.open();
@@ -70,10 +72,24 @@ export class Phone {
   }
 
   close() {
+    if (!this.isOpen) return;
     this.isOpen = false;
     input.enabled = true;
     this.snow(false);
-    $('phone').classList.add('hidden');
+    const body = document.querySelector('.phone-body'), wrap = $('phone'), tok = (this._closeTok = (this._closeTok || 0) + 1);
+    const hide = () => { if (this._closeTok !== tok || this.isOpen) return; body?.classList.remove('closing'); wrap.classList.add('hidden'); };
+    const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || !body) { body?.classList.remove('closing'); wrap.classList.add('hidden'); return; }
+    body.classList.add('closing'); // телефон уезжает вниз, потом прячем (раньше исчезал мгновенно)
+    setTimeout(hide, 180);
+  }
+
+  // переход между экранами телефона: вперёд — слева направо, назад (домой) — наоборот
+  animScreen(dir) {
+    const s = $('phone-screen');
+    s.classList.remove('ph-fwd', 'ph-back');
+    void s.offsetWidth; // перезапуск анимации
+    s.classList.add(dir === 'back' ? 'ph-back' : 'ph-fwd');
   }
 
   home() {
@@ -83,20 +99,21 @@ export class Phone {
     const ny = isNewYear();
     const apps = APPS.filter((a) => !a[4] || a[4]());
     s.innerHTML = `<div class="ph-widget"><div class="ph-clock">${hh}:${mm}</div><div class="ph-sub">${p.name} ${ny ? '🎄' : '·'} ${'★'.repeat(p.level)}</div>`
-      + `<div class="ph-money"><span>💵 ${fmtMoney(p.cash)}</span><span>💳 ${fmtMoney(p.bank)}</span></div></div>`
+      + `<div class="ph-money"><span>Наличные ${fmtMoney(p.cash)}</span><span>Банк ${fmtMoney(p.bank)}</span></div></div>`
       + `<div class="ph-search"><input id="ph-search" placeholder="Поиск приложения" autocomplete="off"></div>`
-      + `<div class="apps" id="ph-apps">${apps.map(([id, ic, name, col]) => `<button class="app" data-app="${id}"><i style="background:${col}">${appIcon(id, ic)}</i>${name}</button>`).join('')}</div>`;
+      + `<div class="apps" id="ph-apps">${apps.map(([id, ic, name, col]) => `<button class="app" data-app="${id}"><i style="background:${col};--tile:${col}">${appIcon(id, ic)}</i>${name}</button>`).join('')}</div>`;
     this.snow(ny);
-    const paint = (q) => {
+    const paint = (q, stagger = false) => {
       q = (q || '').trim().toLowerCase();
       const list = q ? apps.filter(([, , name]) => name.toLowerCase().includes(q)) : apps;
       const box = $('ph-apps');
-      box.innerHTML = list.length ? list.map(([id, ic, name, col]) => `<button class="app" data-app="${id}"><i style="background:${col}">${appIcon(id, ic)}</i>${name}</button>`).join('') : '<div class="ph-none">Ничего не найдено</div>';
+      box.innerHTML = list.length ? list.map(([id, ic, name, col], i) => `<button class="app" data-app="${id}"${stagger ? ` style="animation-delay:${Math.min(i, 12) * 22}ms"` : ''}><i style="background:${col};--tile:${col}">${appIcon(id, ic)}</i>${name}</button>`).join('') : '<div class="ph-none">Ничего не найдено</div>';
       box.querySelectorAll('.app').forEach((b) => (b.onclick = () => { sfx.click(); this.app(b.dataset.app); }));
     };
     const inp = $('ph-search');
     inp.oninput = () => paint(inp.value);
-    paint('');
+    paint('', true);
+    this.animScreen('back');
   }
 
   // новогодний снег на экране телефона (только в сезон)
@@ -123,6 +140,7 @@ export class Phone {
     this.snow(false);
     s.innerHTML = `<div class="ph-title"><button class="ph-back">‹</button><span>${title}</span></div><div class="ph-page">${html}</div>`;
     s.scrollTop = 0;
+    this.animScreen('fwd');
     s.querySelector('.ph-back').onclick = () => { sfx.click(); this.home(); };
     return s;
   }
@@ -157,12 +175,12 @@ export class Phone {
       }
       case 'gps': {
         const CATS = [
-          ['near', '📍', 'Ближайшие'],
-          ['main', '⭐', 'Важные места'],
-          ['job', '💼', 'Работы'],
-          ['car', '🚗', 'Транспорт'],
-          ['fun', '🎲', 'Отдых'],
-          ['org', '🏛', 'Организации'],
+          ['near', 'gps', 'Ближайшие'],
+          ['main', 'nb', 'Важные места'],
+          ['job', 'job', 'Работы'],
+          ['car', 'cars', 'Транспорт'],
+          ['fun', 'fun', 'Отдых'],
+          ['org', 'org', 'Организации'],
         ];
         const OF = {
           main: ['cityhall', 'bank', 'hospital', 'police', 'gov', 'jail', 'station', 'spawn'],
@@ -178,7 +196,7 @@ export class Phone {
           let list = tab === 'near' ? [...all].sort((a, b) => dist(a) - dist(b)).slice(0, 10)
             : all.filter((x) => OF[tab]?.includes(x.type)).sort((a, b) => dist(a) - dist(b));
           if (!G.world.gta) list = list.slice(0, 24);
-          const tabs = CATS.map(([k, ic, name]) => `<button class="ph-tab${k === tab ? ' on' : ''}" data-tab="${k}"><i>${ic}</i>${name}</button>`).join('');
+          const tabs = CATS.map(([k, ic, name]) => `<button class="ph-tab${k === tab ? ' on' : ''}" data-tab="${k}"><i>${appIcon(ic, '')}</i>${name}</button>`).join('');
           const body = list.length
             ? this.rows(list.map((x, i) => [`${x.icon || '📍'} ${x.name}`, Math.round(dist(x)) + ' м', 'p' + i]))
             : '<div class="ph-none">Здесь пока ничего нет</div>';

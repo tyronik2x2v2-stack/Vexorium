@@ -12,7 +12,7 @@ test('размер кнопок зависит и от высоты экрана
 });
 
 test('верхние кнопки тёмные стеклянные, а не зелёные (последнее правило .tb выигрывает)', () => {
-  const tb = [...hud.matchAll(/\.tb \{([^}]*)\}/g)].map((m) => m[1]).filter((b) => b.includes('background'));
+  const tb = [...hud.matchAll(/(?:^|\n)\.tb \{([^}]*)\}/g)].map((m) => m[1]).filter((b) => b.includes('background: linear-gradient'));
   assert.ok(tb.length >= 2, 'есть старое и новое правила .tb');
   const last = tb[tb.length - 1];
   assert.ok(last.includes('rgba(52,58,78,.92)'), 'фон — тёмное стекло');

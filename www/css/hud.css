@@ -305,3 +305,35 @@
 /* устаревшие строки чата не исчезают совсем, а остаются приглушёнными */
 .cl.faded { opacity: .55; transform: none; }
 @media (prefers-reduced-motion: reduce) { .tb { transition: none; } }
+
+/* ===== Анимации 4.82.0: плавные нажатия и переходы между экранами ===== */
+/* нажатие: кнопка плавно уменьшается и возвращается (раньше transform применялся мгновенно и «дёргался») */
+.btn, .icon-btn, .srv, .pbtn, .ph-tab, .ci-chip, .ci-send, .ci-ico, .ph-back, .play-btn, .tb { transition: transform .14s ease, filter .14s ease, background-color .18s ease, border-color .18s ease; -webkit-tap-highlight-color: transparent; }
+.btn:active, .icon-btn:active, .srv:active, .ph-back:active, .ph-tab:active { transform: scale(.96); }
+.pbtn:active { transform: scale(.97); }
+.ph-row.click { transition: background-color .15s ease, transform .15s ease; }
+.ph-row.click:active { transform: scale(.985); }
+.app { -webkit-tap-highlight-color: transparent; }
+.app i { overflow: hidden; position: relative; transition: transform .16s ease, filter .16s ease, box-shadow .16s ease; background-image: none !important; }
+.app i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.34), rgba(255,255,255,0) 52%, rgba(0,0,0,.20)); pointer-events: none; }
+.app i svg { width: 28px; height: 28px; color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+.app { font-size: 10.5px; font-weight: 650; }
+.app:active { transform: none; }
+.app:active i { transform: scale(.88); filter: brightness(1.15); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 3px 8px rgba(0,0,0,.4); }
+.ph-tab i svg { width: 15px; height: 15px; display: block; }
+/* переходы: телефон — страницы едут в сторону, закрытие уезжает вниз; экраны лаунчера — мягкий вход */
+@keyframes phFwd { from { opacity: .3; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes phBackK { from { opacity: .3; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+.phone-screen.ph-fwd { animation: phFwd .24s cubic-bezier(.2,.7,.3,1); }
+.phone-screen.ph-back { animation: phBackK .24s cubic-bezier(.2,.7,.3,1); }
+@keyframes phOut { to { transform: translateY(36px); opacity: 0; } }
+.phone-body.closing { animation: phOut .18s ease-in forwards; }
+@keyframes appIn { from { opacity: 0; transform: translateY(8px) scale(.92); } }
+.apps .app { animation: appIn .28s ease-out backwards; }
+@keyframes scrIn { from { opacity: 0; transform: translateY(10px); } }
+#boot:not(.hidden), #menu:not(.hidden), #auth:not(.hidden) { animation: scrIn .3s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .phone-screen.ph-fwd, .phone-screen.ph-back, .phone-body.closing, .apps .app, #boot:not(.hidden), #menu:not(.hidden), #auth:not(.hidden) { animation: none !important; }
+  .btn:active, .icon-btn:active, .srv:active, .pbtn:active, .ph-back:active, .ph-tab:active, .ph-row.click:active, .app:active i, .tb:active { transform: none; }
+  .btn, .icon-btn, .srv, .pbtn, .ph-tab, .ci-chip, .ci-send, .ci-ico, .ph-back, .play-btn, .tb, .app i, .ph-row.click { transition: none; }
+}
