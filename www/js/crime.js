@@ -1,6 +1,6 @@
 // Преступность: уровень розыска (0–5 звёзд), драки, угоны, ограбления, взлом машин.
 import { G, rand, randi, pick, fmtMoney, clamp } from './state.js';
-import { punchMul } from './gym.js';
+import { punchMul, repScore } from './gym.js';
 import { dragOut } from './carentry.js';
 import { $, notify } from './ui.js';
 import { drawStars } from './hud.js';
@@ -14,6 +14,7 @@ const STAR_FULL = '★', STAR_EMPTY = '☆';
 // Каждая звезда розыска гаснет сама через 15 минут игры — даже если полиция вас так и не потеряла. Считается только
 // время в игре: на паузе, в меню, пока вы погибли или арестованы, счётчик стоит.
 export const STAR_DROP = 15 * 60;
+export const BANK_BASE = 15000, BANK_PER = 3000; // добыча хранилища: база + за каждого сообщника, делится поровну
 
 export class Crime {
   constructor() {
@@ -23,6 +24,9 @@ export class Crime {
     this.robbery = null;   // { poi, t, total }
     this.robCooldown = {}; // poi index -> время окончания
     this.lockpick = null;
+    this.bankRob = null;   // своё ограбление банка: { x, z, pos, dir, zoneX, prog, alarm, stars, share, count }
+    this.bankJob = null;   // доля сообщника: { x, z, share, t, total, at }
+    this._bankWait = null; // резолвер ожидания ответа сервера по ограблению
     this.witnessT = 0;
     this.lastCrime = '';
     this.starT = Number(G.profile.starT) || 0; // сколько игрок уже ходит в розыске с текущей звездой
@@ -82,6 +86,8 @@ export class Crime {
   update(dt) {
     if (this.robbery) this.updateRobbery(dt);
     if (this.lockpick) this.updateLockpick(dt);
+    if (this.bankRob) this.updateBankRob(dt);
+    if (this.bankJob) this.updateBankJob(dt);
     if (!this.wanted) return;
     // звёзды гаснут, когда полиция не видит игрока
     this.seen = !!G.police?.copNear(50);
@@ -326,6 +332,178 @@ export class Crime {
     chat.addLine(`Вы забрали из кассы ${fmtMoney(sum)}. Уходите от полиции!`, '#51cf66');
     this.commit('Ограбление магазина', 1);
   }
+
+  // ---------- Ограбление хранилища банка ----------
+  // Команда из трёх человек у двери хранилища (онлайн — реальные игроки рядом), дрель с мини-игрой:
+  // стрелка в зелёной зоне двигает взлом, мимо — шумит сигнализация. Дошёл до 100% — хранилище открыто,
+  // каждый участник забирает свою долю (сервер подтверждает состав и выдачу: bankstart/bankloot).
+  bankAsk(payload) {
+    return new Promise((res) => {
+      this._bankWait = res;
+      G.net?.send(payload);
+      setTimeout(() => { if (this._bankWait === res) { this._bankWait = null; res(null); } }, 8000);
+    });
+  }
+
+  bankRes(m) { const r = this._bankWait; if (r) { this._bankWait = null; r(m); } }
+
+  async startBankRob() {
+    const pl = G.player, p = this.p;
+    if (this.bankRob || this.bankJob) { notify('Ограбление уже идёт', 'err'); return; }
+    if (G.gp?.dead || G.gp?.arrested) return;
+    if (pl.vehicle) { notify('Выйдите из транспорта', 'err'); return; }
+    if ((p.level || 1) < 3) { notify('Ограбление хранилища доступно с 3 уровня', 'err'); return; }
+    if (isLaw(p.faction)) { notify('Сотрудник полиции не грабит банк', 'err'); return; }
+    const cd = p.bankRobAt || 0;
+    if (cd > Date.now()) { notify(`Хранилище ещё не наполнилось. Через ${Math.ceil((cd - Date.now()) / 60000)} мин.`, 'err'); return; }
+    if (this.wanted >= 3) { notify('Сначала уйдите от полиции: розыск ниже трёх звёзд', 'err'); return; }
+    if (G.online) {
+      const mates = [];
+      for (const q of G.remotes.values()) {
+        if (!q || q.vehicle || q.down > 0 || isLaw(q.f)) continue;
+        if (G.sameSpace && !G.sameSpace(q)) continue;
+        if (Math.hypot(q.x - pl.x, q.z - pl.z) <= 40) mates.push(q.id);
+      }
+      if (mates.length < 2) { notify(`Нужна команда: рядом ${mates.length + 1} из 3. Позовите сообщников в банк и встаньте у хранилища`, 'err', 5500); return; }
+      notify('Сообщники на месте. Договариваемся...', 'info', 2500);
+      const r = await this.bankAsk({ t: 'bankstart', ids: mates });
+      if (!r?.ok) { notify(r?.error || 'Сервер не подтвердил ограбление', 'err', 5000); return; }
+      this.beginBankDrill(r.share, r.members || mates.length + 1);
+    } else {
+      this.beginBankDrill(BANK_BASE, 1);
+    }
+  }
+
+  beginBankDrill(share, count) {
+    const pl = G.player;
+    this.bankRob = { x: pl.x, z: pl.z, pos: 0, dir: 1, zoneX: rand(0.1, 0.65), prog: 0, alarm: 0, stars: 0, share, count, last: '' };
+    pl.anim = 'mine';
+    chat.me(this.p.name, 'поставил дрель на дверь хранилища');
+    $('bankrob').classList.remove('hidden');
+    input.enabled = false;
+    input.keys?.clear?.();
+    $('bankrob-rep').onclick = () => this.bankDrillTry();
+    $('bankrob-cancel').onclick = () => this.endBankDrill('Дрель убрана. Ограбление отменено');
+    this.bankKey = (e) => { if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); this.bankDrillTry(); } if (e.code === 'Escape') this.endBankDrill('Дрель убрана. Ограбление отменено'); };
+    window.addEventListener('keydown', this.bankKey);
+    this.renderBankRob();
+  }
+
+  renderBankRob() {
+    const r = this.bankRob;
+    if (!r) return;
+    $('bankrob-prog').style.width = Math.min(100, r.prog) + '%';
+    $('bankrob-alarm').style.width = r.alarm + '%';
+    $('bankrob-zone').style.left = r.zoneX * 100 + '%';
+    $('bankrob-zone').style.width = '18%';
+    $('bankrob-needle').style.left = r.pos * 100 + '%';
+    $('bankrob-info').textContent = `Дрель: ${Math.floor(Math.min(100, r.prog))}% · Сигнализация: ${Math.floor(r.alarm)}%${r.last ? ' · ' + r.last : ''}`;
+  }
+
+  updateBankRob(dt) {
+    const r = this.bankRob, pl = G.player;
+    if (G.gp.dead || G.gp.arrested || pl.vehicle) { this.endBankDrill('Ограбление сорвано'); return; }
+    if (Math.hypot(pl.x - r.x, pl.z - r.z) > 7) { this.endBankDrill('Вы отошли от хранилища — дрель отключена'); return; }
+    r.pos += r.dir * dt * (0.62 + r.prog * 0.0022);
+    if (r.pos > 1) { r.pos = 1; r.dir = -1; }
+    if (r.pos < 0) { r.pos = 0; r.dir = 1; }
+    r.alarm = Math.min(100, r.alarm + dt * 0.55);
+    if (r.alarm >= 50 && r.stars < 2) { r.stars = 2; this.commit('Срабатывает сигнализация банка', 2, { set: true }); }
+    if (r.alarm >= 100) {
+      this.p.bankRobAt = Date.now() + 10 * 60000;
+      this.endBankDrill('Сигнализация сработала! Хранилище не вскрылось', true);
+      return;
+    }
+    this.renderBankRob();
+  }
+
+  bankDrillTry() {
+    const r = this.bankRob;
+    if (!r) return;
+    const sc = repScore(r.pos, r.zoneX, 0.18);
+    if (sc === 2) { r.prog += 16; r.last = 'Идеально! Дрель идёт ровно'; sfx.lock(); }
+    else if (sc === 1) { r.prog += 10; r.last = 'Хорошо'; sfx.lock(); }
+    else { r.prog = Math.max(0, r.prog - 3); r.alarm = Math.min(100, r.alarm + 13); r.last = 'Мимо! Сигнализация шумит'; sfx.error(); }
+    r.zoneX = rand(0.05, 0.77);
+    if (r.prog >= 100) { this.openVault(); return; }
+    this.renderBankRob();
+  }
+
+  endBankDrill(msg, loud = false) {
+    const r = this.bankRob;
+    this.bankRob = null;
+    $('bankrob').classList.add('hidden');
+    input.enabled = true;
+    input.keys?.clear?.();
+    window.removeEventListener('keydown', this.bankKey);
+    const pl = G.player;
+    if (r && pl.anim === 'mine') pl.anim = 'walk';
+    if (!r) return;
+    if (msg) notify(msg, 'err', 4500);
+    if (loud) this.commit('Попытка ограбления банка', 3, { set: true });
+    else if (msg) this.p.bankRobAt = Date.now() + 5 * 60000;
+    G.gp?.save?.();
+  }
+
+  async openVault() {
+    const r = this.bankRob;
+    if (!r) return;
+    const share = r.share;
+    this.endBankDrill('');
+    this.commit('Ограбление банка', 4, { set: true });
+    chat.addLine('Хранилище открыто! Забирайте деньги и уходите от полиции!', '#51cf66');
+    sfx.levelup?.();
+    if (G.online) {
+      const m = await this.bankAsk({ t: 'bankloot' });
+      if (!m?.ok) { notify(m?.error || 'Сервер не подтверждает добычу', 'err', 5000); return; }
+      this.grantBankLoot(m.loot || share, false);
+    } else {
+      this.grantBankLoot(share, false);
+    }
+  }
+
+  grantBankLoot(sum, member) {
+    const p = this.p;
+    p.bankRobAt = Date.now() + 30 * 60000;
+    G.gp.addMoney(sum, member ? 'доля из хранилища банка' : 'из хранилища банка');
+    notify(`Добыча: +${fmtMoney(sum)}. Уходите от полиции!`, 'ok', 6000);
+    chat.addLine(`Вы ${member ? 'получили долю' : 'забрали из хранилища'} ${fmtMoney(sum)}. Уходите!`, '#51cf66');
+    G.gp?.save?.();
+  }
+
+  bankGo(m) {
+    if (this.bankJob || this.bankRob) return;
+    this.bankJob = { x: m.x, z: m.z, share: m.share, t: 0, total: 6, at: Date.now() };
+    notify('Хранилище открыто! Бегите к двери хранилища в банке и стойте рядом, чтобы забрать долю', 'ok', 7000);
+    chat.addLine('[Банк] Хранилище вскрыто. Ваша доля ждёт у двери хранилища!', '#ffd43b');
+    $('crime-bar').classList.remove('hidden');
+  }
+
+  updateBankJob(dt) {
+    const j = this.bankJob, pl = G.player;
+    if (G.gp.dead || G.gp.arrested || pl.vehicle || Date.now() - j.at > 5 * 60000) {
+      this.bankJob = null;
+      $('crime-bar').classList.add('hidden');
+      return;
+    }
+    const near = Math.hypot(pl.x - j.x, pl.z - j.z) <= 8;
+    if (near) j.t += dt;
+    $('crime-text').textContent = near ? `Забираем долю из хранилища... ${Math.ceil(j.total - j.t)} с` : 'Идите к двери хранилища в банке, чтобы забрать долю';
+    $('crime-prog').style.width = (j.t / j.total) * 100 + '%';
+    if (j.t >= j.total) this.claimBankJob();
+  }
+
+  async claimBankJob() {
+    const j = this.bankJob;
+    if (!j) return;
+    this.bankJob = null;
+    $('crime-bar').classList.add('hidden');
+    const m = G.online ? await this.bankAsk({ t: 'bankloot' }) : { ok: true, loot: j.share };
+    if (!m?.ok) { notify(m?.error || 'Долю не отдали', 'err', 5000); return; }
+    this.commit('Ограбление банка', 3, { set: true });
+    this.grantBankLoot(m.loot || j.share, true);
+  }
+
 
   commands() {
     return {
