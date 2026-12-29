@@ -13,6 +13,7 @@ import { appIcon } from './appicons.js';
 import { jobXpList } from './jobxp.js';
 import { admp } from './adminpanel.js';
 import { mountCalendar } from './calendar.js';
+import { claimCalGift } from './daily.js';
 
 const APPS = [
   ['nb', '⭐', 'Новичку', '#f08c00', () => !!G.nb?.has()],
@@ -147,8 +148,9 @@ export class Phone {
         break;
       }
       case 'cal': {
-        const s = this.page('Календарь', '');
-        mountCalendar(s, this.calOff || 0, (d) => { this.calOff = d === 'reset' ? 0 : (this.calOff || 0) + d; sfx.click(); this.app('cal'); });
+        const s = this.page('Календарь подарков', '');
+        const gifts = (p.calGifts ||= {});
+        mountCalendar(s, this.calOff || 0, (d) => { this.calOff = d === 'reset' ? 0 : (this.calOff || 0) + d; sfx.click(); this.app('cal'); }, { gifts, onGift: (ds) => claimCalGift(ds) });
         break;
       }
       case 'gps': {

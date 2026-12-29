@@ -1164,3 +1164,16 @@ input:focus, select:focus { border-color: var(--acc); box-shadow: 0 0 0 3px rgba
 .cal-hint { margin-top: 5px; color: #93a9c9; }
 .cal-hint i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ffd43b; margin-right: 2px; }
 .cal-to { margin-top: 8px; border: 0; border-radius: 9px; background: #2b3a52; color: #fff; padding: 7px 12px; font-size: 12.5px; cursor: pointer; }
+
+/* Календарь подарков: дни-кнопки, получено/доступно/закрыто, строка-подсказка */
+.cal-d { border: 0; font: inherit; cursor: pointer; transition: transform .1s; }
+.cal-d:active { transform: scale(.92); }
+.cal-d em { position: absolute; top: 1px; right: 3px; font-style: normal; font-size: 10px; line-height: 1; pointer-events: none; }
+.cal-d em.ok { color: #51cf66; font-size: 11px; font-weight: 900; }
+.cal-d.ready { box-shadow: inset 0 0 0 1.5px rgba(255, 212, 59, .85); }
+.cal-d.today.ready { animation: calReady 1.3s ease-in-out infinite; }
+@keyframes calReady { 50% { box-shadow: 0 0 0 4px rgba(255, 212, 59, .3); } }
+.cal-d.claimed { background: #1e4630; color: #8ce99a; }
+.cal-d.locked { opacity: .5; }
+.cal-msg { margin-top: 6px; min-height: 17px; font-size: 12.5px; font-weight: 600; color: #ffe3a3; }
+@media (prefers-reduced-motion: reduce) { .cal-d.today.ready { animation: none; } }

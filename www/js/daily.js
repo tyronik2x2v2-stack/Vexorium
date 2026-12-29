@@ -3,6 +3,7 @@ import { G, fmtMoney } from './state.js';
 import { chat } from './chat.js';
 import { notify, dialog } from './ui.js';
 import { sfx } from './audio.js';
+import { calGiftAmount, calKey } from './calendar.js';
 
 const POOL = [
   { id: 'walk', name: 'Пройти пешком 1 км', goal: 1000, unit: 'м', money: 150 },
@@ -99,4 +100,20 @@ export function dailyLogin() {
     chat.info('Задания дня — в меню (красная кнопка ☰) → «Задания дня» или /daily');
   }, 3500);
   G.gp?.save?.();
+}
+
+// Подарок календаря: каждый день месяца, сумма по calGiftAmount. Забрать можно день не позже сегодняшнего, один раз.
+export function claimCalGift(ds) {
+  const p = G.profile;
+  if (!p || typeof ds !== 'string') return 0;
+  const amt = calGiftAmount(ds);
+  if (!amt || ds > calKey(new Date())) return 0; // из будущего подарок не выдаём
+  p.calGifts ||= {};
+  if (p.calGifts[ds]) return 0;
+  p.calGifts[ds] = amt;
+  p.cash += amt;
+  sfx.money();
+  notify(`Календарь подарков: +${fmtMoney(amt)}`, 'ok', 4500);
+  G.gp?.save?.();
+  return amt;
 }
