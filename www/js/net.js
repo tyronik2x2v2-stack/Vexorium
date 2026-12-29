@@ -530,6 +530,8 @@ export class Net {
       case 'look': { const r = G.remotes.get(m.id); if (r) { r.setThings(m.on); if ((r.nb || 0) !== (m.nb || 0) || (r.mt || 0) !== (m.mt || 0) || (r.vip || 0) !== (m.vip || 0) || r.fm?.join() !== m.fm?.join()) { r.nb = m.nb || 0; r.mt = m.mt || 0; r.vip = m.vip || 0; r.fm = m.fm; this.retag(r); } } break; }
       case 'nick': { G.biz?.renamed(m.old, m.name); const r = G.remotes.get(m.id); if (r) { r.name = m.name; this.retag(r); } if (m.id !== G.playerId) chat.info(`${m.old} сменил ник на ${m.name}`); break; }
       case 'act': this.handleAct(m); break;
+      case 'bankres': G.crime?.bankRes?.(m); break; // ограбление банка: ответ сервера про команду/долю
+      case 'bankgo': G.crime?.bankGo?.(m); break; // ограбление банка: хранилище вскрыто, ваша доля у двери
       case 'duel': G.duel?.onNet(m); break;
       case 'gun': G.weapons?.onNet(m); break;
       case 'terr': onTerrNet(m); break; // территории банд

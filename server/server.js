@@ -479,6 +479,7 @@ const server = http.createServer(async (req, res) => {
 
 const wss = new WebSocketServer({ server, maxPayload: 32768 }); // путь /ws — основной мир
 let nextId = 1;
+let bankHeist = null; // активное ограбление банка: { by, members:Set(id), paid:Set(id), at, share, total }
 const freeIds = [];
 const pub = (p) => ({ id: p.id, name: p.name, skin: p.skin, x: p.x, z: p.z, f: p.f, w: p.w, adm: p.acc.admin > 0 ? 1 : 0, ...lookOf(p.acc) });
 
@@ -519,6 +520,7 @@ wss.on('connection', (ws, req) => {
     for (const q of players.values()) if (q !== p && q.v?.d === p.id && (q.v.seat || 0) > 0) { q.v = null; send(q, { t: 'seatfail', reason: 'Водитель отключился — вы вышли из автомобиля' }); }
     if (p.cuffedBy) { const t = players.get(p.cuffedBy); if (t) { send(t, { t: 'act', from: p.id, name: p.name, f: p.f, a: 'uncuff', n: 0, text: '' }); t.cuffedBy = 0; } } // задержанный офицера выходит — наручники снимаются
     for (const q of players.values()) if (q !== p && q.cuffedBy === p.id) q.cuffedBy = 0;
+    if (bankHeist && bankHeist.by === p.id) bankHeist = null;
     players.delete(p.id);
     freeIds.push(p.id);
     freeIds.sort((a, b) => a - b);
@@ -775,6 +777,35 @@ function handle(p, m) {
       to.allowance = (to.allowance || 0) + sum;
       send(to, { t: 'paid', from: p.id, name: p.name, sum });
       console.log(`[перевод] ${p.name} → ${to.name}: $${sum}`);
+      break;
+    }
+    case 'bankstart': {
+      const fail = (error) => send(p, { t: 'bankres', ok: false, error });
+      if (bankHeist && Date.now() - bankHeist.at < 8 * 60000) { fail('Ограбление уже идёт'); break; }
+      if ((p.acc.bankRobAt || 0) > Date.now()) { fail(`Хранилище пусто. Ещё ${Math.ceil((p.acc.bankRobAt - Date.now()) / 60000)} мин.`); break; }
+      const ids = [...new Set((Array.isArray(m.ids) ? m.ids : []).map(Number).filter((x) => Number.isInteger(x) && x > 0 && x !== p.id))].slice(0, 6);
+      const mates = ids.map((id) => players.get(id)).filter((q) => q && q !== p && Math.hypot(q.x - p.x, q.z - p.z) <= 42 && !LAW.includes(q.f));
+      if (mates.length < 2) { fail(`Нужно минимум 3 человека у хранилища. Рядом: ${mates.length + 1}`); break; }
+      const members = [p.id, ...mates.map((q) => q.id)];
+      const total = Math.min(30000, 15000 + 3000 * (members.length - 1));
+      const share = Math.floor(total / members.length);
+      bankHeist = { by: p.id, members: new Set(members), paid: new Set(), at: Date.now(), share, total };
+      for (const q of mates) send(q, { t: 'bankgo', by: p.id, x: p.x, z: p.z, share, total });
+      send(p, { t: 'bankres', ok: true, share, total, members: members.length });
+      break;
+    }
+    case 'bankloot': {
+      const fail = (error) => send(p, { t: 'bankres', ok: false, error });
+      if (!bankHeist || Date.now() - bankHeist.at > 8 * 60000) { bankHeist = null; fail('Хранилище уже закрыто'); break; }
+      if (!bankHeist.members.has(p.id)) { fail('Вы не в команде ограбления'); break; }
+      if (bankHeist.paid.has(p.id)) { fail('Доля уже получена'); break; }
+      if (Date.now() - bankHeist.at < 40000) { fail('Хранилище ещё не вскрыто'); break; }
+      bankHeist.paid.add(p.id);
+      p.acc.bankRobAt = Date.now() + 30 * 60000;
+      db.putAccount(key(p.acc.name), p.acc);
+      const loot = bankHeist.share;
+      if (bankHeist.paid.size >= bankHeist.members.size) bankHeist = null;
+      send(p, { t: 'bankres', ok: true, loot, mine: 1 });
       break;
     }
     case 'buyhouse': {
