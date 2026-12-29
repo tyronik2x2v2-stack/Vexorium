@@ -1,9 +1,9 @@
 {
- "version": "4.76.0",
+ "version": "4.77.0",
  "date": "2026-12-29",
  "notes": [
-  "Календарь в телефоне стал календарём подарков: каждый день месяца — денежный подарок, на него можно нажать и забрать (будущие дни закрыты, полученные отмечены галочкой). Суммы: будни 50, пятница–воскресенье 00, 15-е число +00, последний день месяца +00. Пропущенные дни текущего месяца тоже можно добрать позже",
-  "полученное сохраняется в профиле и не выдаётся повторно"
+  "Спортзал стал настоящим вместо заглушки: три упражнения (отжимания, беговая дорожка, жим штанги) с мини-игрой на полоске точности — повтор в зелёной зоне +1 очко, точно в центр +2",
+  "подход стоит 00 и длится 10 повторов. Прокачиваются сила удара (кулак бьёт до +80% урона) и выносливость (бег расходует до −55% stamina и быстрее восстанавливается), уровни 0–10 видны в спортзале и профиле телефона, прогресс сохраняется"
  ],
  "shell": 1,
  "shells": {
@@ -13,8 +13,8 @@
  "files": [
   {
    "path": "index.html",
-   "size": 42187,
-   "hash": "5a080bd76acba5d49580b1c61c7f47122fb5a01cf8c890b6b5f55c8c5cd9d336"
+   "size": 42640,
+   "hash": "0e5160d44506abe63ebd8351de9ac3bf26408ed6a77f4b21cffc4435f458594e"
   },
   {
    "path": "account-email.html",
@@ -603,8 +603,8 @@
   },
   {
    "path": "css/style.css",
-   "size": 113393,
-   "hash": "f3ec2054b0b0779fc696ada58c31d469b611c8c81b0655cdc91c08c50540848d"
+   "size": 114775,
+   "hash": "a8f76038503a6fc3c0adcb82bbcbbb1f1d6776c5fed1ad50723a7b8ebfb55c9c"
   },
   {
    "path": "fonts/russo-one-cyrillic-400-normal.woff2",
@@ -798,8 +798,8 @@
   },
   {
    "path": "js/crime.js",
-   "size": 16469,
-   "hash": "71c6db1360c95a349d35ea0573ce36fdac92a71d48005e9915e57066d7d3a50f"
+   "size": 16536,
+   "hash": "5a8db8323b79ae1c12019126c611888362a90910d93978bd879831f816fc1507"
   },
   {
    "path": "js/daily.js",
@@ -893,8 +893,8 @@
   },
   {
    "path": "js/gameplay.js",
-   "size": 99746,
-   "hash": "53ba6fc7c9254d2965451e8cbe06fca44bf11476f4e1514e660f505be282e4bb"
+   "size": 104141,
+   "hash": "ef49988272a6fdb881f1fcc32f7a4f80f3dc92be389f8ce6586029f277e24c4b"
   },
   {
    "path": "js/garage.js",
@@ -903,8 +903,8 @@
   },
   {
    "path": "js/gtaanim.js",
-   "size": 14770,
-   "hash": "54e1459dde4d343c51d6fc258306813ba87c4757fb37bd5ebaefa7e930975128"
+   "size": 15100,
+   "hash": "40608c1b751b9d559fd2f4dc45fea2e8663ff70a3aaad15bc4dad5a659ea3037"
   },
   {
    "path": "js/gtafiles.js",
@@ -955,6 +955,11 @@
    "path": "js/gunpics.js",
    "size": 5493,
    "hash": "e43816e52b3c8d31bcabb164bc7e29da0baeb41d14cfa1fbd1cceec2c0c56d66"
+  },
+  {
+   "path": "js/gym.js",
+   "size": 2290,
+   "hash": "24bc383247fb3266f628ad21322bad2736cfdfa642918c8f834e66b3539093d7"
   },
   {
    "path": "js/holiday.js",
@@ -1098,8 +1103,8 @@
   },
   {
    "path": "js/phone.js",
-   "size": 22382,
-   "hash": "af72e0ae5a017175662f53ccdcb4d19f04c8e6bdf363cc01092887a2e73cde13"
+   "size": 22607,
+   "hash": "a2ae29052a1f11bf7b7bb892efb1e40090460207d8a5f877ec7e75a409dfc2f4"
   },
   {
    "path": "js/ping.js",
@@ -1108,8 +1113,8 @@
   },
   {
    "path": "js/player.js",
-   "size": 25714,
-   "hash": "8ea2aa5f3ea549103a9a900b2181894432bbb99d01e0416ac50e5fda646ce6ca"
+   "size": 25876,
+   "hash": "3e413159f7889edcd00fe6b1b2de9cb32679ed462185f0245183e4d77936d717"
   },
   {
    "path": "js/playgifts.js",
@@ -1194,12 +1199,12 @@
   {
    "path": "js/state.js",
    "size": 1641,
-   "hash": "94370a404094486429f8343de8f3a3a8e08e62cec559293946924308c4fcfc0a"
+   "hash": "b8e568e2f3603c874a954451debb2aadbc25fc22188c1bc28a6d2b0465905f36"
   },
   {
    "path": "js/storage.js",
-   "size": 6958,
-   "hash": "da1b32bb6bddc3ee15c4238a1511c938b3ec76abcd883308b10615b9f3bedc49"
+   "size": 7140,
+   "hash": "1d4cf53e05e10354ab407e1c95efb4d6bdf1130278646a5cb0703b806f6732d7"
   },
   {
    "path": "js/store.js",
