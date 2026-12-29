@@ -1,7 +1,7 @@
 // Зима: когда идёт сезон, снег на карте GTA SA и следы на нём. Новогодние украшения — в newyear.js.
 // Снег ложится прямо в шейдере карты: на всё, что смотрит вверх, а с проезжей части его сгребают (маска дорог).
 import * as THREE from '../lib/three.module.min.js';
-import { G } from './state.js';
+import { G, clamp, lerp } from './state.js';
 
 // Зима — с декабря по февраль, праздник — с 15 декабря по 14 января (старый Новый год)
 export function season(now = new Date()) {
@@ -15,6 +15,23 @@ export const isNewYear = () => S.ny && G.settings?.winter !== false;
 
 export const snowU = { uSnow: { value: 0 }, uRoad: { value: null } };
 export const setSnow = (inside) => { snowU.uSnow.value = isWinter() && !inside ? 1 : 0; };
+
+// Зимняя атмосфера (чистая математика — проверяется в тестах без браузера):
+// зимой глаз видит недалеко: туман сгущается, ночью особенно, в снегопад — сильнее всего.
+export function winterFogMul(night = 0, snow = 0) {
+  const n = clamp(night, 0, 1), s = clamp(snow, 0, 1);
+  const day = lerp(0.62, 0.34, s);   // ясным днём уже ближе летнего, в снегопад заметно ближе
+  const dark = lerp(0.36, 0.2, s);   // ночью видно ещё меньше, в снегопад — почти ничего
+  return clamp(lerp(day, dark, n), 0.18, 0.65);
+}
+// Насколько темнее обычная экспозиция/небо: днём чуть, ночью сильно — кругом темно, светятся только фонари.
+export function winterDarkMul(night = 0) {
+  return lerp(0.9, 0.65, clamp(night, 0, 1));
+}
+// Фонари загораются к сумеркам и гаснут днём: 0 — днём, 1 — глубокой ночью.
+export function lampGlow(night = 0) {
+  return clamp((clamp(night, 0, 1) - 0.25) / 0.55, 0, 1);
+}
 
 // snowOf → цвет снега и сколько его в этой точке. o — открытость небу, d — расстояние до камеры
 export const SNOW = `

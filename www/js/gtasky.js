@@ -5,7 +5,7 @@ import { G, clamp, lerp } from './state.js';
 import { UNPOST } from './gtasa-map.js';
 import { gplay, hold } from './gtasound.js';
 import { gtaJson } from './gtafiles.js';
-import { isWinter } from './winter.js';
+import { isWinter, winterDarkMul, winterFogMul } from './winter.js';
 
 const HOURS = [0, 5, 6, 7, 12, 19, 20, 22, 24], SLOT = 11 * 60; // погода меняется раз в 11 минут
 // район → [погода, вес, осадки]
@@ -93,9 +93,11 @@ export function skyColors(h, night, dir) {
   weather.name = cur[0]; weather.storm = p(0, 'storm'); weather.rain = clamp(wet * 1.4 - 0.4, 0, 1); weather.sand = p(0, 'sand'); weather.snow = (cur[2] === 'snow' ? cur[3] * k : 0) + (from[2] === 'snow' && from !== cur ? from[3] * (1 - k) : 0);
   const cloud = (n) => (/CLOUDY|RAINY/.test(n) ? 0.86 : /FOGGY|SAND/.test(n) ? 0.95 : /EXTRA/.test(n) ? 0.3 : 0.48); weather.cloud = lerp(cloud(from[0]), cloud(cur[0]), k); weather.dark = clamp((weather.cloud - 0.5) * 2, 0, 1);
   const thick = (n) => (/FOGGY/.test(n) ? 0.3 : /SAND/.test(n) ? 0.22 : /RAINY/.test(n) ? 0.6 : /CLOUDY|SMOG/.test(n) ? 0.8 : 1); weather.far = lerp(thick(from[0]), thick(cur[0]), k);
+  if (isWinter()) weather.far = clamp(weather.far * winterFogMul(night, weather.snow), 0.08, 1); // зимой дальность глаза короткая
   for (let i = 0; i < 3; i++) R.top[i] = lerp(R.top[i], R.bot[i] * 0.85, weather.dark * 0.8);
   if (isWinter()) for (const f of ['top', 'bot', 'low', 'cloud', 'sun', 'amb']) { const c = R[f], y = c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2; for (let i = 0; i < 3; i++) c[i] = Math.min(1, lerp(c[i], y * COLD[i], Math.max(night * 0.85, f === 'top' ? 0.45 : 0.6))); // без смога и летней желтизны
     if (f === 'bot' || f === 'low' || f === 'top') { const d = (1 - night) * weather.snow * (f === 'top' ? 0.35 : 0.6); c[0] = lerp(c[0], 0.74, d); c[1] = lerp(c[1], 0.79, d); c[2] = lerp(c[2], 0.86, d); } } // снежные тучи светлее дождевых
+  if (isWinter()) { const dk = winterDarkMul(night); for (const f of ['top', 'bot', 'low']) for (let i = 0; i < 3; i++) R[f][i] *= dk; for (let i = 0; i < 3; i++) R.amb[i] *= lerp(1, 0.72, night); } // зимней ночью небо и туман темнее — кругом темно
   const u = dome.material.uniforms; u.top.value.fromArray(R.top); u.bot.value.fromArray(R.bot); u.low.value.fromArray(R.low); u.cl.value.fromArray(R.cloud); u.sunC.value.fromArray(R.sun).multiplyScalar(1 - weather.dark * 0.9); u.size.value = clamp(R.size, 0.4, 4); u.dir.value.copy(dir); u.moon.value = night > 0.5 ? 1 : 0; u.cover.value = weather.cloud;
   u.uPost.value = G.world.map.u.uPost.value; R.fogC = R.bot; return R;
 }

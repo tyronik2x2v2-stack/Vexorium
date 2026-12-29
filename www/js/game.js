@@ -31,6 +31,7 @@ import { askDeepCheck } from './launcher.js';
 import { loadSky, skyColors, updateWeather, weather } from './gtasky.js';
 import { roadWeather, updateRoad, roadNews } from './roadgrip.js';
 import { newYear } from './newyear.js';
+import { isWinter, winterDarkMul, winterFogMul } from './winter.js';
 import { holiday } from './holiday.js';
 import { openDaily, dailyLogin } from './daily.js';
 import { donate } from './donate.js';
@@ -453,25 +454,28 @@ function updateSky() {
   else if (h > 5 && h < 7) night = 1 - (h - 5) / 2;
   else night = 1;
   const dusk = clamp(Math.max(0, 1 - Math.abs(h - 19.5) / 1.5) + Math.max(0, 1 - Math.abs(h - 6) / 1.2), 0, 1);
+  const win = isWinter() && !G.interior; // зимняя атмосфера — только на улице
   // солнце: восход 6:00, закат 20:00
   const ang = ((h - 6) / 14) * Math.PI;
   const elev = Math.sin(ang);
   _sunDir.set(Math.cos(ang) * 0.8, Math.max(elev, -0.3), 0.45).normalize();
   sky.material.uniforms.sunPosition.value.copy(_sunDir);
   sky.visible = night < 0.97;
-  renderer().toneMappingExposure = lerp(0.85, 0.55, night);
+  renderer().toneMappingExposure = lerp(0.85, 0.55, night) * (win ? winterDarkMul(night) : 1);
   const fogC = FOG_DAY.clone().lerp(FOG_NIGHT, night).lerp(FOG_DUSK, dusk * 0.65 * (1 - night));
   const wx = skyColors(h, night, night > 0.5 ? _moonDir : _sunDir);
   if (wx) { // небо и туман GTA SA: цвета уже экранные
     fogC.setRGB(wx.bot[0], wx.bot[1], wx.bot[2], composer ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace); sky.visible = false; const far = G.fogBase || (G.fogBase = G.scene.fog.far);
-    G.scene.fog.far = far * weather.far; G.scene.fog.near = G.scene.fog.far * lerp(0.25, 0.02, 1 - weather.far);
+    G.scene.fog.far = Math.max(90, far * weather.far); G.scene.fog.near = G.scene.fog.far * lerp(0.25, 0.12, clamp(1 - weather.far, 0, 1)); // туман начинается близко к глазам
   }
+  else if (win) { const base = G.fogBase || G.scene.fog.far, eff = Math.max(90, base * winterFogMul(night, weather.snow)); G.scene.fog.far = eff; G.scene.fog.near = eff * lerp(0.25, 0.12, clamp(1 - eff / base, 0, 1)); } // встроенный город: та же короткая зимняя дальность
+  else if (!wx && G.fogBase) { G.scene.fog.far = G.fogBase; G.scene.fog.near = G.fogBase * 0.25; }
   G.scene.fog.color.copy(fogC);
   G.scene.background = fogC;
   const env = night > 0.6 && envNight ? envNight : envDay;
   if (env !== curEnv) { G.scene.environment = env; curEnv = env; }
   G.scene.environmentIntensity = night > 0.6 ? lerp(0.6, 1.2, (night - 0.6) / 0.4) : lerp(1, 0.3, night / 0.6);
-  hemi.intensity = lerp(0.6, G.world?.gta ? 4.5 : 0.25, night); // на карте GTA SA ночью нет уличных источников — иначе люди и машины чёрные
+  hemi.intensity = lerp(0.6, G.world?.gta ? (win ? 1.7 : 4.5) : 0.25, night); // на карте GTA SA ночью нет уличных источников — иначе люди и машины чёрные; зимой ночью темнее — светят фонари
   hemi.color.copy(skyDay).lerp(twilight, dusk * 0.45).lerp(G.world?.gta ? moonGta : skyNight, night);
   sun.intensity = lerp(0.25, 2.8, THREE.MathUtils.smoothstep(elev, -0.08, 0.19) * (1 - night));
   if (wx) { sun.intensity *= 1 - weather.dark * 0.8; hemi.intensity += weather.dark * 0.25 * (1 - night) + (weather.flash || 0) * 3; }
@@ -481,7 +485,7 @@ function updateSky() {
   const L = night > 0.5 ? _sunDir.set(-0.3, 1, 0.4).normalize() : _sunDir;
   sun.position.set(pl.x + L.x * 150, Math.max(30, L.y * 150) + sy, pl.z + L.z * 150);
   sun.target.position.set(pl.x, sy, pl.z);
-  if (bloom) { bloom.strength = lerp(0.12, 0.9, night); bloom.threshold = lerp(0.92, 0.6, night); }
+  if (bloom) { bloom.strength = lerp(0.12, win ? 1.25 : 0.9, night); bloom.threshold = lerp(0.92, win ? 0.45 : 0.6, night); } // зимой ночью фонари и гирлянды светятся сильнее
   stars.material.opacity = wx ? clamp(night * 2.5 - 1.5, 0, 1) * (1 - weather.dark) : night;
   stars.visible = night > 0.05;
   stars.position.set(pl.x, sy, pl.z);
