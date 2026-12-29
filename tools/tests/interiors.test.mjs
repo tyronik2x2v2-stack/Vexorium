@@ -20,7 +20,7 @@ test('интерьеры: бар, закусочная, одежда, спорт
 
 test('спортзал: точки на карте и обработчик в игре', () => {
   assert.equal((places.match(/"type":"gym"/g) || []).length, 2);
-  assert.ok(gameplay.includes("gym: () => this.gymStub()"));
+  assert.ok(gameplay.includes("gym: () => this.gymMenu()"));
   assert.ok(gameplay.includes("gym: 'Спортзал'"));
   assert.ok(gameplay.includes("bar: () => this.barMenu()"));
   assert.ok(gameplay.includes("food: () => this.shop()"));

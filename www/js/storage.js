@@ -69,6 +69,7 @@ export function newProfile(name, gender, skin, age) {
     pos: null,
     jobStats: {},
     calGifts: {},        // полученные подарки календаря: { 'YYYY-MM-DD': сумма }
+    gym: { strPts: 0, staPts: 0 },  // спортзал: очки силы и выносливости
     jobXp: {}, payAt: 0, payNext: 0, payN: 0, paySlot: 0,  // опыт работы по каждой работе и отметки PayDay (по общему времени игры)
     created: Date.now(), bumStart: true,
     weapons: {}, wsel: '',  // оружие: { pistol: патронов } и что в руках
@@ -127,6 +128,7 @@ export function migrateProfile(p) {
     if (!Array.isArray(p.bankLog)) p.bankLog = [];
     for (const k of ['fineTotal', 'fineN', 'treasury', 'treasuryN']) if (!(p[k] >= 0)) p[k] = 0;
     if (!p.calGifts || typeof p.calGifts !== 'object') p.calGifts = {};
+    if (!p.gym || typeof p.gym !== 'object') p.gym = { strPts: 0, staPts: 0 };
   }
   return p;
 }

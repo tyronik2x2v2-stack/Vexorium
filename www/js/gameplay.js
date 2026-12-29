@@ -32,6 +32,7 @@ import { N, LOT, roadLine, blockCenter } from './world.js';
 import { randomRpName, civilSkins } from './ai.js';
 import { on, input } from './input.js';
 import { Crime } from './crime.js';
+import { EXERCISES, GYM_PRICE, GYM_REPS, gymOf, gymLevel, statKey, repScore } from './gym.js';
 import { Police } from './police.js';
 import { Factions, FACTIONS } from './factions.js';
 import { Street } from './street.js';
@@ -54,6 +55,7 @@ export class Gameplay {
     this.dead = false;
     this.houseOwners = {};
     this.arrested = false;
+    this.gymTrain = null;
     G.gp = this;
     G.chat = chat;
     this.setup();
@@ -119,7 +121,7 @@ export class Gameplay {
       gang_east: () => G.factions.gangMenu('gang_east'), mafia: () => G.factions.orgMenu('mafia'), fbi: () => G.factions.orgMenu('fbi'),
       army: () => G.factions.orgMenu('army'), gov: () => G.factions.orgMenu('gov'), news: () => G.factions.orgMenu('news'),
       fire: () => G.factions.orgMenu('fire'), casino: () => this.casino(), arena: () => G.duel?.menu(), race: (poi) => G.fun.gate(poi),
-      bar: () => this.barMenu(), food: () => this.shop(), clothes: () => this.clothesMenu(), gym: () => this.gymStub(), service: () => this.workshop(), warehouse: () => G.biz?.openNear(),
+      bar: () => this.barMenu(), food: () => this.shop(), clothes: () => this.clothesMenu(), gym: () => this.gymMenu(), service: () => this.workshop(), warehouse: () => G.biz?.openNear(),
     };
     const labels = {
       cityhall: 'Мэрия', bank: 'Банк', atm: 'Банкомат', shop: 'Магазин', gas: 'Заправить', dealer: 'Автосалон', tuning: 'Мастерская', school: 'Автошкола',
@@ -157,7 +159,9 @@ export class Gameplay {
     G.police.update(dt);
     G.factions.update(dt);
     G.street.update(dt); tickTrial(dt); G.biz.update(dt); G.voice.update(dt);
+    if (this.gymTrain && (this.dead || this.arrested || pl.vehicle)) this.endGymTrain(false);
     if (this.dead) return;
+    if (this.gymTrain) { this.updateGymTrain(dt); return; }
     // маркеры
     const t = performance.now() / 1000, seen = Math.min(1500, G.scene.fog.far + 20);
     for (const m of this.markers) {
@@ -285,7 +289,94 @@ export class Gameplay {
 
   clothesMenu() { shop.open(); } // окно магазина: вкладка одежды — там весь гардероб
 
-  gymStub() { msgBox('Спортзал', 'Сила удара и выносливость скоро появятся: тренировки будут качать характеристики персонажа. Пока загляните внутрь — зал уже открыт для посещения.'); }
+  // ---------- Спортзал: тренировки силы и выносливости ----------
+  gymMenu() {
+    if (this.dead || this.arrested || G.player.vehicle) return;
+    const g = gymOf(this.p), s = gymLevel(g.strPts), t = gymLevel(g.staPts);
+    dialog({
+      title: 'Спортзал',
+      text: `Сила: ${s.lvl}/10 · Выносливость: ${t.lvl}/10\n\nПодход — ${fmtMoney(GYM_PRICE)}: ${GYM_REPS} повторов. Нажимайте «Повторить» (или Пробел / E), когда стрелка в зелёной зоне: точно в центр — +2 очка. Сила бьёт больнее кулаком, выносливость дольше держит бег без одышки.`,
+      items: EXERCISES.map((ex) => ({ label: `${ex.icon} ${ex.name} — ${ex.statName}`, right: `${gymLevel(g[statKey(ex.stat)]).lvl}/10 ур. · ${fmtMoney(GYM_PRICE)}`, ex })),
+      cancel: 'Закрыть',
+    }).then((r) => { if (r.ok && r.item) this.startGym(r.item.ex); });
+  }
+
+  startGym(ex) {
+    const p = this.p, pl = G.player;
+    if (this.gymTrain || this.dead || this.arrested || pl.vehicle || pl.anim === 'cuffed') return;
+    if (!this.spend(GYM_PRICE)) return;
+    this.gymTrain = { ex, pos: 0, dir: 1, zoneX: rand(0.08, 0.65), reps: 0, pts: 0, last: '' };
+    pl.anim = ex.anim;
+    chat.me(p.name, ex.id === 'tread' ? 'встал на беговую дорожку' : ex.id === 'bench' ? 'лёг под штангу' : 'начал отжиматься');
+    $('gym-mode').classList.remove('hidden');
+    $('gym-title').textContent = `${ex.icon} ${ex.name} — ${ex.statName}`;
+    input.enabled = false;
+    input.keys?.clear?.();
+    $('gym-rep').onclick = () => this.gymRep();
+    $('gym-cancel').onclick = () => this.endGymTrain(false);
+    this.gymKey = (e) => { if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); this.gymRep(); } if (e.code === 'Escape') this.endGymTrain(false); };
+    window.addEventListener('keydown', this.gymKey);
+    this.renderGym();
+  }
+
+  renderGym() {
+    const t = this.gymTrain;
+    if (!t) return;
+    $('gym-zone').style.left = t.zoneX * 100 + '%';
+    $('gym-zone').style.width = t.ex.zone * 100 + '%';
+    $('gym-needle').style.left = t.pos * 100 + '%';
+    $('gym-info').textContent = `Повторы: ${t.reps}/${GYM_REPS} · Очки: ${t.pts}${t.last ? ' · ' + t.last : ''}`;
+  }
+
+  updateGymTrain(dt) {
+    const t = this.gymTrain;
+    if (!t) return;
+    t.pos += t.dir * dt * t.ex.speed * (1 + t.reps * 0.03);
+    if (t.pos > 1) { t.pos = 1; t.dir = -1; }
+    if (t.pos < 0) { t.pos = 0; t.dir = 1; }
+    $('gym-needle').style.left = t.pos * 100 + '%';
+  }
+
+  gymRep() {
+    const t = this.gymTrain;
+    if (!t) return;
+    const score = repScore(t.pos, t.zoneX, t.ex.zone);
+    t.reps++;
+    if (score === 2) { t.pts += 2; t.last = 'Идеально! +2'; sfx.lock(); }
+    else if (score === 1) { t.pts += 1; t.last = 'Хорошо! +1'; sfx.lock(); }
+    else { t.last = 'Мимо!'; sfx.error(); }
+    if (t.reps >= GYM_REPS) { this.endGymTrain(true); return; }
+    t.zoneX = rand(0.05, Math.max(0.06, 0.95 - t.ex.zone));
+    this.renderGym();
+  }
+
+  endGymTrain(done) {
+    const t = this.gymTrain;
+    this.gymTrain = null;
+    $('gym-mode').classList.add('hidden');
+    input.enabled = true;
+    input.keys?.clear?.();
+    window.removeEventListener('keydown', this.gymKey);
+    const pl = G.player;
+    if (t && pl.anim === t.ex.anim) pl.anim = 'walk';
+    if (!t) return;
+    const p = this.p, g = gymOf(p), key = statKey(t.ex.stat);
+    const before = gymLevel(g[key]);
+    g[key] += t.pts;
+    const after = gymLevel(g[key]);
+    p.hunger = Math.max(0, p.hunger - 4);
+    if (t.pts > 0 && after.lvl > before.lvl) {
+      sfx.levelup();
+      notify(`Спортзал: ${t.ex.statName} вырос до ${after.lvl}/10!`, 'ok', 5000);
+      chat.sys(`[Спортзал] ${t.ex.statName}: уровень ${after.lvl}/10`);
+    } else if (t.pts > 0) {
+      const prog = after.lvl >= 10 ? 'максимум' : `до следующего уровня ${after.rest}/${after.need}`;
+      notify(`Тренировка «${t.ex.name}»: +${t.pts} очк. — ${t.ex.statName} ${after.lvl}/10 (${prog})`, 'ok', 4500);
+    } else if (done) {
+      notify('Подход без очков: стрелка должна попадать в зелёную зону', 'err', 4000);
+    }
+    this.save();
+  }
 
   // ---------- Казино ----------
   casino() {

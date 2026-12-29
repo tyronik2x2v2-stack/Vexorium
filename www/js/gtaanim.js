@@ -195,6 +195,9 @@ export function gtaAnimate(h, dt, t, speed, state) {
     case 'ride': only(h.pose || 'bikes_ride', { fade: 0.15 }); break;
     case 'swim': only(moving ? 'swim_crawl' : 'swim_tread', { fade: 0.25, rate: moving ? clamp(speed / 2, 0.7, 1.4) : 1 }); break;
     case 'carry': move('|lo'); layer(h, 'top', 'crry_prtial|up', { fade: 0.2 }); break;
+    case 'pushup': only(DATA.clips['pushup'] ? 'pushup' : 'idle_stance', { fade: 0.25 }); break;
+    case 'bench': only(DATA.clips['benchpress'] ? 'benchpress' : DATA.clips['pushup'] ? 'pushup' : 'idle_stance', { fade: 0.25 }); break;
+    case 'gymrun': only(woman ? 'woman_run' : 'run_player', { fade: 0.2, rate: 1.35 }); break;
     case 'walk': case '':
       layer(h, 'top', null);
       if (h.sky && DATA.clips[h.sky]) { layer(h, 'base', h.sky, { fade: 0.25 }); break; }
