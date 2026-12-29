@@ -226,8 +226,9 @@ export class Gameplay {
     this.near = pt;
     const b = $('btn-action');
     if (pt) {
+      const label = labelOverride || pt.label, el = $('action-label');
+      if (el.textContent !== label) { el.textContent = label; b.title = label; b.setAttribute?.('aria-label', label); }
       b.classList.remove('hidden');
-      $('action-label').textContent = labelOverride || pt.label;
     } else b.classList.add('hidden');
   }
 
