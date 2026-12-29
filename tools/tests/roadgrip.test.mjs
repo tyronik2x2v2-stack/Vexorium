@@ -1,5 +1,5 @@
-// Дорога и погода: сцепление падает в дождь, по снегу и на гололёде, тормозной путь растёт,
-// на скользкой дороге машину заносит. Проверяется чистая логика roadgrip.js — без браузера.
+// Дорога и погода: сцепление падает только в дождь; снег и гололёд с 4.78.0 не скользкие.
+// Проверяется чистая логика roadgrip.js — без браузера.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -42,32 +42,26 @@ test('ливень скользче обычного дождя', () => {
   assert.ok(ливень < обычный, `ливень (${ливень.toFixed(2)}) скользче дождя (${обычный.toFixed(2)})`);
 });
 
-test('по снегу скользче, чем под обычным дождём, а ливень не мягче снега', () => {
-  G.interior = false; G.time = 720; G.settings.winter = false;
+test('зимой снег не скользкий: сцепление полное, машина не скользит', () => {
+  G.interior = false; G.time = 720; G.settings.winter = true;
   roadWeather(0, 0, 0); soak(900);
-  roadWeather(1, 0, 0); soak(200); const дождь = roadGrip();
-  roadWeather(0, 0, 0); soak(900);
-  roadWeather(0, 1, 0); soak(300); const снег = roadGrip();
-  assert.equal(roadKind(), 'snow');
-  assert.equal(road.name, 'Снег на дороге');
-  assert.ok(снег < дождь, `снег (${снег.toFixed(2)}) скользче обычного дождя (${дождь.toFixed(2)})`);
-  // ливень с лужами — такая же склизкая дорога, как снег, и точно не суше его
-  roadWeather(0, 0, 0); soak(900);
-  roadWeather(1, 0, 1); soak(200); const ливень = roadGrip();
-  assert.ok(ливень <= снег + 0.05, `ливень (${ливень.toFixed(2)}) не суше снега (${снег.toFixed(2)})`);
+  roadWeather(0, 1, 0); soak(300); // снегопад
+  assert.equal(roadKind(), 'dry');
+  assert.equal(road.name, '');
+  assert.ok(roadGrip() > 0.98, `по снегу сцепление полное (${roadGrip().toFixed(2)})`);
+  assert.ok(Math.abs(brakeStretch() - 1) < 0.02, 'тормозной путь обычный');
 });
 
-test('зимой ночью после осадков — гололёд, это самое скользкое', () => {
+test('гололёда больше нет: зимой ночью после осадков сцепления не теряет', () => {
   G.interior = false; G.settings.winter = true; G.time = 120; // два часа ночи
   roadWeather(0.4, 0.4, 0); soak(400);
-  assert.equal(roadKind(), 'ice');
-  assert.equal(road.name, 'Гололёд');
-  const лёд = roadGrip();
-  assert.ok(лёд <= 0.35, `на льду сцепление почти на нуле (${лёд.toFixed(2)})`);
-  assert.ok(brakeStretch() > 1.5, `тормозной путь в полтора раза длиннее (${brakeStretch().toFixed(2)})`);
-  // днём тот же снег гололёдом уже не считается
-  G.time = 720; soak(400);
+  assert.equal(road.ice, 0, 'лёд на дороге не образуется');
   assert.notEqual(roadKind(), 'ice');
+  assert.ok(roadGrip() > 0.8, `ночью зимой сцепление почти полное, мешает только дождь (${roadGrip().toFixed(2)})`);
+  // без дождя зимой ночью дорога сухая и держит полностью
+  roadWeather(0, 0, 0); soak(900);
+  assert.equal(roadKind(), 'dry');
+  assert.ok(roadGrip() > 0.98);
 });
 
 test('в помещении дорога не мокнет, а высохнув — возвращается к норме', () => {
@@ -92,11 +86,10 @@ test('дорога намокает быстро, а сохнет долго', (
 
 test('игрок получает понятные сообщения о дороге', () => {
   assert.match(roadNews('wet')[0], /мокрая/i);
-  assert.match(roadNews('snow')[0], /снег/i);
-  assert.match(roadNews('ice')[0], /гололёд/i);
   assert.match(roadNews('dry')[0], /высохл/i);
   assert.equal(roadNews('dry')[1], 'ok');
-  assert.equal(roadNews('ice')[1], 'err');
+  assert.equal(roadNews('snow'), null, 'снег больше не считается скользкой дорогой');
+  assert.equal(roadNews('ice'), null, 'гололёд удалён');
   assert.equal(roadNews('нет такого'), null);
 });
 

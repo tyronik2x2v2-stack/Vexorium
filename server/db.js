@@ -1,8 +1,7 @@
 // Хранилище аккаунтов и мира.
 // DATABASE_URL задан → Postgres (Neon / Supabase / Render Postgres, данные не теряются при перезапуске).
 // Иначе → JSON-файлы в DATA_DIR (по умолчанию server/data) — для своего ПК или VPS.
-// Два мира в одном процессе: основной стор (без префикса) и «Русская зима» (ns 'ru2').
-// Ключи второго мира хранятся с префиксом ru2: — аккаунты и KV полностью изолированы.
+// Основной стор (без префикса; префикс ns — для совместимости ключей).
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
