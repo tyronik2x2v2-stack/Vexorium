@@ -1,8 +1,8 @@
 {
- "version": "4.82.1",
+ "version": "4.83.0",
  "date": "2026-12-30",
  "notes": [
-  "Исправлен баг 4.82.0: телефон открывался пустым — класс анимации перехода экрана ph-back совпал с классом кнопки «назад» в телефоне, и экран сжимался до кружка 28px. Переходы переименованы в ph-go-fwd/ph-go-back, размеры экрана телефона дополнительно защищены. Заодно карточки навигатора и игрока слева подняты над лентой чата, чтобы текст чата не просвечивал сквозь них"
+  "flat human launcher, GTA SA-style crosshair, instant remembered login via token with immediate login button, blue Telegram button, smaller phone HUD, GPS place search"
  ],
  "shell": 1,
  "shells": {
@@ -12,8 +12,8 @@
  "files": [
   {
    "path": "index.html",
-   "size": 43326,
-   "hash": "3c19e593cc6186124aa2204e854e966dde51093dc44e7176dd4b70ace7ad61cb"
+   "size": 43754,
+   "hash": "29ef599e8da38e5583c1cf64f7dddb74a9fa0c11e524a8dc93d2c524e77a4943"
   },
   {
    "path": "account-email.html",
@@ -587,8 +587,8 @@
   },
   {
    "path": "css/hud.css",
-   "size": 35470,
-   "hash": "ac02d31408e13cd1ead0b6b3e1cab1cd4f8165a3c7c47f10381bd50efb5739f5"
+   "size": 39404,
+   "hash": "eb157a06bfbb488e4c89644af3ff916d6166ed6cd745184607855d6dfdc34e23"
   },
   {
    "path": "css/map.css",
@@ -602,8 +602,8 @@
   },
   {
    "path": "css/style.css",
-   "size": 116098,
-   "hash": "cfd69aa4a1f45813c84e1a6c3959d7256bcb1876c2c511dedad11f256705fc49"
+   "size": 116542,
+   "hash": "f6bf92c0459e528a545067572b12659badd5b9a943da936fe3824a7be3ed1829"
   },
   {
    "path": "fonts/russo-one-cyrillic-400-normal.woff2",
@@ -1037,8 +1037,8 @@
   },
   {
    "path": "js/main.js",
-   "size": 53124,
-   "hash": "08744a6783a6efa4098bb6f1cc734a881ad5170b296694cd1129208fab26a791"
+   "size": 53760,
+   "hash": "19b2a8070b7d15854bdc99b6fa4cd7ee8d746f65e97fe568fb08c24720d5b9a4"
   },
   {
    "path": "js/map.js",
@@ -1102,8 +1102,8 @@
   },
   {
    "path": "js/phone.js",
-   "size": 24195,
-   "hash": "7cf72f6785211f0c39a7a1a95655b9edb3ccfdc51918c0675c93242020707f0c"
+   "size": 24947,
+   "hash": "c6d80b2cc96505d1b5d4f8c929ef10636df85c034e3b0cd14308d1f95f1892fa"
   },
   {
    "path": "js/ping.js",
@@ -1198,7 +1198,7 @@
   {
    "path": "js/state.js",
    "size": 1641,
-   "hash": "9193aa0ca68221c784a5975bd422c065fbaa311da3e099de781a996b7ff1292d"
+   "hash": "6afcbc1bb2807b507d37326f7ec7a1b204727f50c128bde367c39f98c737df83"
   },
   {
    "path": "js/storage.js",
