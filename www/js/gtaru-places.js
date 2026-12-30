@@ -62,8 +62,10 @@ export function ruPlaces(cx, cz, snap, hx = 2600, hz = 2600) {
     rocks: ROCKS.map(([dx, dz]) => { const p = at(dx, dz); return { x: p.x, y: p.y, z: p.z }; }),
     spawn,
     spawns: [['🏙 Центр России', spawn], ['🌲 Север', at(0, -1950)], ['🏭 Юг', at(0, 1950)], ['🌉 Запад', at(-1950, 0)], ['🏔 Восток', at(1950, 0)]],
-    jail: { ...spawn, exit: { ...spawn } },
-    arena: { cx: spawn.x, cz: spawn.z, y: spawn.y },
+    // тюрьма и арена — НЕ на спавне: иначе решётки стоят прямо на точке появления
+    // (выход из тюрьмы — по-прежнему спавн, туда выпускают после срока)
+    jail: (() => { const p = at(620, 780); return { x: p.x, y: p.y, z: p.z, exit: { ...spawn } }; })(),
+    arena: (() => { const p = at(-760, 560); return { cx: p.x, cz: p.z, y: p.y }; })(),
     loaderPick: plain('loader'), loaderDrop: plain('warehouse'), mineDrop: plain('miner'),
     taxiSpawn: work('taxi'), vanSpawn: work('courier'), busSpawn: work('bus'),
     garbageBase: work('garbage'), garbageDrop: plain('garbage'),

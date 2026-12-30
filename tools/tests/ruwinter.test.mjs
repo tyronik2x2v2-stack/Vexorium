@@ -82,6 +82,9 @@ test('карта мода маленькая (~1.2 км): цели масшта�
   for (const [x, z] of targets) assert.ok(Math.abs(x - 467) <= 576 && Math.abs(z - 545) <= 596, `цель внутри карты ${x},${z}`);
   const hall = P.pois.find((p) => p.type === 'cityhall');
   assert.ok(Math.hypot(hall.x - P.spawn.x, hall.z - P.spawn.z) > 30, 'мэрия заметно дальше спавна (подсказка «Войти» не висит на старте)');
+  assert.ok(Math.hypot(P.jail.x - P.spawn.x, P.jail.z - P.spawn.z) > 100, 'тюрьма не на спавне (решётки не на точке появления)');
+  assert.deepEqual({ x: P.jail.exit.x, z: P.jail.exit.z }, { x: P.spawn.x, z: P.spawn.z }, 'выход из тюрьмы — спавн');
+  assert.ok(Math.hypot(P.arena.cx - P.spawn.x, P.arena.cz - P.spawn.z) > 100, 'арена не на спавне');
   // без полу-размеров — старое поведение под большую карту
   const P2 = ruPlaces(0, 0, (x, z) => ({ x, y: 0, z }));
   assert.ok(Math.abs(P2.pois.find((p) => p.type === 'miner').x) > 1500, 'по умолчанию смещения не режутся');
