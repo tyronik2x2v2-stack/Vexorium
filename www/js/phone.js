@@ -135,12 +135,12 @@ export class Phone {
     body.appendChild(d);
   }
 
-  page(title, html) {
+  page(title, html, anim = true) {
     const s = $('phone-screen');
     this.snow(false);
     s.innerHTML = `<div class="ph-title"><button class="ph-back">‹</button><span>${title}</span></div><div class="ph-page">${html}</div>`;
     s.scrollTop = 0;
-    this.animScreen('fwd');
+    if (anim) this.animScreen('fwd');
     s.querySelector('.ph-back').onclick = () => { sfx.click(); this.home(); };
     return s;
   }
@@ -192,16 +192,22 @@ export class Phone {
         const pl = G.player, all = G.world.pois.filter((x) => x.type !== 'atm' && Number.isFinite(x.x));
         const dist = (x) => Math.hypot(x.x - pl.x, x.z - pl.z);
         let tab = this.gpsTab || 'near';
-        const draw = () => {
-          let list = tab === 'near' ? [...all].sort((a, b) => dist(a) - dist(b)).slice(0, 10)
+        const draw = (q = '') => {
+          const query = q.trim().toLowerCase();
+          let list = query
+            ? all.filter((x) => x.name.toLowerCase().includes(query)).sort((a, b) => dist(a) - dist(b)).slice(0, 15)
+            : tab === 'near' ? [...all].sort((a, b) => dist(a) - dist(b)).slice(0, 10)
             : all.filter((x) => OF[tab]?.includes(x.type)).sort((a, b) => dist(a) - dist(b));
           if (!G.world.gta) list = list.slice(0, 24);
           const tabs = CATS.map(([k, ic, name]) => `<button class="ph-tab${k === tab ? ' on' : ''}" data-tab="${k}"><i>${appIcon(ic, '')}</i>${name}</button>`).join('');
           const body = list.length
             ? this.rows(list.map((x, i) => [`${x.icon || '📍'} ${x.name}`, Math.round(dist(x)) + ' м', 'p' + i]))
-            : '<div class="ph-none">Здесь пока ничего нет</div>';
-          const s = this.page('GPS', `<div class="ph-tabs">${tabs}</div>` + body
-            + this.rows([['🗺 Открыть большую карту', '', 'big'], ['❌ Убрать метку', '', 'clear']]));
+            : `<div class="ph-none">${query ? 'Ничего не нашлось' : 'Здесь пока ничего нет'}</div>`;
+          const search = `<div class="ph-search"><input id="ph-gps-search" placeholder="Поиск места: мэрия, банк, гараж..." autocomplete="off" value="${q.replace(/"/g, '&quot;')}"></div>`;
+          const s = this.page('GPS', search + `<div class="ph-tabs">${tabs}</div>` + body
+            + this.rows([['🗺 Открыть большую карту', '', 'big'], ['❌ Убрать метку', '', 'clear']]), !query);
+          const inp = s.querySelector('#ph-gps-search');
+          inp.oninput = () => { const v = inp.value; draw(v); const ni = document.querySelector('#ph-gps-search'); if (ni) { ni.focus(); try { ni.setSelectionRange(v.length, v.length); } catch {} } };
           const h = { clear: () => { G.waypoint = null; notify('Метка удалена', 'info'); }, big: () => { this.close(); openBigMap(); } };
           list.forEach((x, i) => (h['p' + i] = () => { G.waypoint = { x: Number.isFinite(x.doorX) ? x.doorX : x.x, z: Number.isFinite(x.doorZ) ? x.doorZ : x.z }; notify('Метка GPS: ' + x.name + ' · ' + Math.round(dist(x)) + ' м', 'ok'); this.close(); }));
           this.bind(s, h);

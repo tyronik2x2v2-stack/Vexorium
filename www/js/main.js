@@ -523,7 +523,8 @@ function fillAuth(auto = true) {
   switchTab(last || rem ? 'login' : 'reg');
   if (!rem || !auto) return;
   $('login-name').value = rem.name;
-  if (isAccountServer(s)) { if (rem.token) serverAuth(s, 'token', rem.name, '', null, { token: rem.token }); return; }
+  // сохранённый вход НЕ запускаем сам: кнопка «Войти» активна сразу, подключение начинается по нажатию
+  if (isAccountServer(s)) { if (rem.token) $('login-pass').placeholder = 'не нужен — вы уже входили сюда'; return; }
   const r = loginLocal(s.id, rem.name);
   if (r.ok) signedIn(s, rem.name); else { forgetRemember(s.id); err(r.error); }
 }
@@ -726,9 +727,12 @@ async function serverAuth(s, mode, name, pass, data, extra = {}) {
 async function doLogin() {
   const s = servers[selected];
   if (!s) { err('Ищем серверы, подождите пару секунд'); return; }
-  if (!s.ok) { err(s.pending ? 'Проверяем сервер, подождите пару секунд' : 'Этот сервер сейчас недоступен. Выберите другой.'); return; }
-  if (isAccountServer(s)) { serverAuth(s, 'login', $('login-name').value.trim(), $('login-pass').value); return; }
   const name = $('login-name').value.trim();
+  // запомненный вход: сразу грузимся по токену, даже пока статус сервера ещё проверяется
+  const rem = getRemember(s.id);
+  if (isAccountServer(s) && rem?.token && rem.name === name && !$('btn-login').disabled) { serverAuth(s, 'token', name, '', null, { token: rem.token }); return; }
+  if (!s.ok) { err(s.pending ? 'Проверяем сервер, подождите пару секунд' : 'Этот сервер сейчас недоступен. Выберите другой.'); return; }
+  if (isAccountServer(s)) { serverAuth(s, 'login', name, $('login-pass').value); return; }
   const r = await loginAccount(s.id, name, $('login-pass').value);
   if (!r.ok) { err(r.error); return; }
   if (rememberOn('login')) setRemember(s.id, { name }); else forgetRemember(s.id);
@@ -801,8 +805,7 @@ async function boot() {
   document.addEventListener('mousedown', initAudio, { once: true });
   document.addEventListener('keydown', initAudio, { once: true });
   registerSW();
-  const ver = await checkUpdates();
-  $('menu-ver').textContent = 'Версия ' + ver;
+  checkUpdates().then((ver) => { $('menu-ver').textContent = 'Версия ' + ver; }).catch(() => {}); // экран входа не ждёт проверку обновлений
   renderNews();
   booted();
   if (!peekLost()) offerNotificationPermission(); // игрока выкинуло из игры: сначала возвращаем связь, не отвлекаем
