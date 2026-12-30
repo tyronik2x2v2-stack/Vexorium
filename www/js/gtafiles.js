@@ -121,7 +121,7 @@ export async function gtaBytes(name) {
   }
   return packBytes(name);
 }
-// Байты напрямую из скачанного пакета, без проверки «отдаёт ли папка»: карта «Русской зимы» (gtaru/)
+// Байты напрямую из скачанного пакета, без проверки «отдаёт ли папка»
 export async function packBytes(name) {
   const f = await read('files', name).catch(() => null);
   if (!f) throw new GameError('missing', 'нет файла ' + DIR + name + ', обновите игру');
