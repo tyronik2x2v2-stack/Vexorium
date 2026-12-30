@@ -78,8 +78,19 @@ rumap2.bin: 333 files, 52277624 bytes
 radar.png in packs: True size=6952
 top10 by size: [["hd/4_3.bin", 4745204], ["hd/5_4.bin", 3773356], ["hd/4_4.bin", 3662456], ["hd/3_3.bin", 3401788], ["hd/2_3.bin", 3271592], ["hd/3_4.bin", 3267428], ["hd/3_2.bin", 2898252], ["hd/5_3.bin", 2667384], ["hd/4_2.bin", 1457144], ["hd/2_5.bin", 1159220]]
 manifest cell size: 160
-EXC:
-Traceback (most recent call last):
-  File "<stdin>", line 49, in <module>
-TypeError: 'int' object is not subscriptable
-
+hd: 30 cells, x [-109..1043] z [-51..1141]
+lod: 29 cells, x [-107..1043] z [-51..1141]
+int: 1 cells, x [-722..-702] z [-19..-7]
+col cells: 62 water: 1
+nodes files in zip (path,size,nodeCount@0): []
+modfiles: work/raw/00 - Copy to game folder/models/modfiles.img 144566272
+img entries: txd=22 dff=105 ipl=0 ide=0 col=3 dat=0
+radar txd in img: 0 
+ipl in img (0): 
+nodes dat in img: 0 nonzero: 
+ide in img (0): 
+TXTIPL builds_1.IPL: inst~72 bytes=7591
+TXTIPL grnds_1.IPL: inst~49 bytes=2609
+TXTIPL props_1.IPL: inst~269 bytes=27238
+nodeshdr Nodes10.dat size=788 ints=0,0,0,0,0
+IPL bbox x[1000000000..-1000000000] z[1000000000..-1000000000] centroid NaN,NaN n=0
