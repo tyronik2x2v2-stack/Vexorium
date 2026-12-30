@@ -87,9 +87,9 @@ export class Phone {
   // переход между экранами телефона: вперёд — слева направо, назад (домой) — наоборот
   animScreen(dir) {
     const s = $('phone-screen');
-    s.classList.remove('ph-fwd', 'ph-back');
+    s.classList.remove('ph-go-fwd', 'ph-go-back');
     void s.offsetWidth; // перезапуск анимации
-    s.classList.add(dir === 'back' ? 'ph-back' : 'ph-fwd');
+    s.classList.add(dir === 'back' ? 'ph-go-back' : 'ph-go-fwd'); // классы НЕ ph-back: это кнопка «назад», экран телефона от неё сжимался до 28px (баг 4.82.0)
   }
 
   home() {

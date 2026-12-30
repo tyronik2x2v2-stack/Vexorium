@@ -40,8 +40,14 @@ test('переходы: страницы телефона едут в сторо
   assert.ok(phone.includes("body.classList.add('closing')"), 'close() играет уход телефона');
 });
 
+test('регрессия 4.82.0: класс перехода экрана не совпадает с кнопкой «назад» ph-back', () => {
+  assert.ok(!phone.includes("s.classList.add(dir === 'back' ? 'ph-back'"), 'экран телефона не получает класс кнопки');
+  assert.ok(hud.includes('.phone-screen.ph-go-back { animation: phBackK'), 'переход назад — свой класс ph-go-back');
+  assert.ok(hud.includes('.phone-screen { width: auto; height: auto; }'), 'страховка размеров экрана');
+});
+
 test('анимации отключаются при reduced-motion', () => {
   const rm = hud.slice(hud.indexOf('@media (prefers-reduced-motion: reduce)', hud.lastIndexOf('4.82.0')));
-  assert.ok(rm.includes('.phone-screen.ph-fwd'), 'переходы выключены');
+  assert.ok(rm.includes('.phone-screen.ph-go-fwd'), 'переходы выключены');
   assert.ok(rm.includes('transform: none'), 'нажатия без движения');
 });
