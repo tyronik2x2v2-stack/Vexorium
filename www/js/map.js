@@ -7,6 +7,7 @@ import { ZONES, ZONE_BY_ID, GANGS, countZones } from './zones.js';
 import { terr, zoneColor, gangName } from './territory.js';
 import { input } from './input.js';
 import { notify } from './ui.js';
+import { isWinter } from './winter.js';
 
 const $ = (id) => document.getElementById(id);
 const SA = () => !!G.world?.gta;       // карта GTA SA: 6000×6000 м, фон — радар из пакета
@@ -142,6 +143,10 @@ function paintRoads(g, k, view) {
   g.lineCap = 'round';
   g.strokeStyle = 'rgba(20,24,30,0.75)'; for (const [w, a] of by) { g.lineWidth = w + 3 / k; g.stroke(a); }
   for (const [w, a] of by) { g.strokeStyle = w > 18 ? '#c9ced6' : '#9aa2ad'; g.lineWidth = w; g.stroke(a); }
+  // осевая разметка на широких дорогах: при приближении дороги читаются как проезжая часть, а не серые полосы
+  g.setLineDash([7, 9]); g.strokeStyle = isWinter() ? 'rgba(235,244,255,0.65)' : 'rgba(255,255,255,0.55)'; g.lineWidth = Math.max(1, 1.4 / k);
+  for (const [w, a] of by) if (w > 15) g.stroke(a);
+  g.setLineDash([]);
 }
 function saRoute(sx, sz, tx, tz) { const p = G.player, w = G.world, th = w.hint(tx, tz, 12)?.y ?? null; return w.paths.route(sx, sz, tx, tz, Math.hypot(p.x - sx, p.z - sz) < 5 && p.y > -200 ? p.y : null, th); }
 
@@ -402,6 +407,7 @@ export function drawMinimap() {
   const view = [pl.x - span, pl.z - span, pl.x + span, pl.z + span];
   g.fillStyle = SA() ? '#55719b' : C.bg; g.fillRect(view[0], view[1], span * 2, span * 2);
   blitStatic(g, view[0], view[1], view[2], view[3]);
+  if (isWinter()) { g.fillStyle = 'rgba(226,240,255,0.20)'; g.fillRect(view[0], view[1], view[2] - view[0], view[3] - view[1]); } // зимняя карта: радар прикрыт снежной вуалью, дороги поверх остаются чёткими
   if (SA()) paintRoads(g, k, view);
   paintZones(g, k, view, false);
   strokeRoute(g, updateRoute(), 4.5 * dpr, k);
@@ -414,6 +420,9 @@ export function drawMinimap() {
   const cone = g.createRadialGradient(R, R, 0, R, R, Ri * 0.75);
   cone.addColorStop(0, 'rgba(255,255,255,0.22)'); cone.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = cone; g.beginPath(); g.moveTo(R, R); g.arc(R, R, Ri * 0.75, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55); g.closePath(); g.fill();
+  // кольца дальности помогают понять масштаб без подписи расстояния
+  g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = Math.max(1, dpr * 0.7);
+  for (const rr of [Ri * 0.34, Ri * 0.67]) { g.beginPath(); g.arc(R, R, rr, 0, TAU); g.stroke(); }
 
   const inside = (sx, sy, m = 8) => Math.hypot(sx - R, sy - R) < Ri - m * dpr;
   // метки
@@ -659,6 +668,7 @@ function drawBig() {
   if (SA()) { g.fillStyle = '#55719b'; g.fillRect(view[0], view[1], view[2] - view[0], view[3] - view[1]); blitStatic(g, view[0], view[1], view[2], view[3]); if (bm.k > 0.35) paintRoads(g, k, view); }
   else if (k <= staticScale * 1.25) { getStatic(); g.fillStyle = C.bg; g.fillRect(view[0], view[1], view[2] - view[0], view[3] - view[1]); blitStatic(g, view[0], view[1], view[2], view[3]); }
   else paintBase(g, w, 1 / k, view, k > 2.2);
+  if (isWinter()) { g.fillStyle = 'rgba(226,240,255,0.16)'; g.fillRect(view[0], view[1], view[2] - view[0], view[3] - view[1]); } // та же снежная вуаль на большой карте
   if (opts.zones) paintZones(g, k, view, true);
   strokeRoute(g, updateRoute(), 5 * dpr, k);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -697,9 +707,14 @@ function drawBig() {
   // объекты
   const r = clamp(bm.k * 26, 8, 13);
   const names = bm.k > 1;
+  const seenPoi = new Map();
   for (const p of visiblePois()) {
     const [sx, sy] = S(p.x, p.z);
     if (sx < -20 || sy < -20 || sx > cw + 20 || sy > ch + 20) continue;
+    if (bm.k < 0.6) { // на общем виде штата сотни значков слипаются: оставляем по одному на клетку экрана и категорию
+      const key = catOf(p.type) + ':' + Math.floor(sx / 34) + ':' + Math.floor(sy / 34);
+      if (seenPoi.has(key)) continue; seenPoi.set(key, p);
+    }
     badge(g, sx, sy, r, p.color, p.icon);
     if (names) {
       g.font = '700 11px Arial, sans-serif'; g.textBaseline = 'top';
@@ -723,6 +738,12 @@ function drawBig() {
   g.beginPath(); g.arc(px, py, 10 + pulse * 18, 0, TAU); g.stroke();
   const heading = pl.vehicle ? pl.vehicle.ry : pl.ry;
   arrow(g, px, py, Math.PI - heading, 12);
+  // масштабная линейка: удобная длина 50–1000 м под текущий зум
+  const pow10 = Math.pow(10, Math.floor(Math.log10(Math.max(1, 100 / bm.k)))), snorm = (100 / bm.k) / pow10;
+  const sm = (snorm < 1.5 ? 1 : snorm < 3.5 ? 2 : snorm < 7.5 ? 5 : 10) * pow10, spx = sm * bm.k;
+  const sx0 = cw - spx - 18, sy0 = ch - 22;
+  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx0, sy0); g.lineTo(sx0 + spx, sy0); g.moveTo(sx0, sy0 - 4); g.lineTo(sx0, sy0 + 4); g.moveTo(sx0 + spx, sy0 - 4); g.lineTo(sx0 + spx, sy0 + 4); g.stroke();
+  g.font = '700 11px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = '#fff'; g.fillText(fmtDist(sm), sx0 + spx / 2, sy0 - 6);
   // подзаголовок: расстояние до метки
   const sub = $('bm-sub');
   if (sub) sub.textContent = t && route.len ? `До метки ${fmtDist(route.len)} · нажмите на метку, чтобы убрать` : 'Нажмите на карту, чтобы поставить метку GPS';

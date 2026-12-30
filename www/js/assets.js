@@ -58,6 +58,7 @@ const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emi
 const matsOf = (root) => { const s = new Set(); root?.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m) s.add(m); }); return s; };
 const texturesOf = (root) => { const s = new Set(); for (const m of matsOf(root)) for (const k of SLOTS) if (m[k]?.isTexture) s.add(m[k]); return s; };
 const opts = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+const maxAniso = () => Math.min(8, G.renderer?.capabilities.getMaxAnisotropy() || 4);
 // Цветокоррекция и размер под устройство. Исходный снимок и рабочий холст освобождаются сразу.
 async function fitModel(root, kind) {
   const low = G.settings?.graphics === 'low', compact = compactDevice(), swap = new Map();
@@ -77,7 +78,7 @@ async function fitTexture(t, kind, max) {
   try {
     const o = k < 1 ? { ...opts, resizeWidth: Math.max(1, Math.round(img.width * k)), resizeHeight: Math.max(1, Math.round(img.height * k)), resizeQuality: 'medium' } : opts;
     const b = await createImageBitmap(img, o), r = canvas ? g : t.clone();
-    r.source = new THREE.Source(b); r.needsUpdate = true;
+    r.source = new THREE.Source(b); r.anisotropy = maxAniso(); r.needsUpdate = true;
     if (canvas) img.width = img.height = 0; // память холстов на iPhone ограничена отдельно
     return r;
   } catch (e) { if (kindOf(e) === 'memory') throw e; return g; }
@@ -166,8 +167,8 @@ function shareTextures(root) {
     if (!o.isMesh) return;
     for (const k of ['map', 'emissiveMap']) {
       const t = o.material[k]; if (!t) continue;
-      if (!/^vehicle/.test(t.name)) { t.anisotropy = 4; continue; }
-      if (!shared.has(t.name)) { t.anisotropy = 4; shared.set(t.name, t); } else if (shared.get(t.name) !== t) { t.dispose(); o.material[k] = shared.get(t.name); }
+      if (!/^vehicle/.test(t.name)) { t.anisotropy = maxAniso(); continue; }
+      if (!shared.has(t.name)) { t.anisotropy = maxAniso(); shared.set(t.name, t); } else if (shared.get(t.name) !== t) { t.dispose(); o.material[k] = shared.get(t.name); }
     }
   });
 }
@@ -177,7 +178,7 @@ const fleetTex = new Map(), fleetWait = new Map(), fleetUsed = new Map();
 function fleetTexture(name, srgb = true) {
   if (!/\.\w+$/.test(name)) name += '.png';
   if (!fleetTex.has(name)) fleetTex.set(name, gtaTexture(texLoader, 'fleet/tex/' + name).then((t) => {
-    t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+    t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = maxAniso(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
   }).catch((e) => { fleetTex.delete(name); throw e; }));
   return fleetTex.get(name);
 }
@@ -324,7 +325,7 @@ function prepareCharacters() {
     });
     rigged.add(g);
     root.traverse((o) => {
-      if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; }
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; for (const m of [].concat(o.material)) if (m && 'envMapIntensity' in m && !/Glass|Eye|Lens|Metal|Chrome/i.test(m.name || '')) m.envMapIntensity = 0.72; }
     });
   }
 }
@@ -399,9 +400,11 @@ function prepareCars(list = Object.entries(A.cars)) {
         m.transparent = true; m.opacity = 0.58; m.depthWrite = false;
         m.color.set('#0a1117'); m.metalness = 0.1; m.roughness = 0.04; m.envMapIntensity = 1.4;
         o.castShadow = false;
+      } else if (/Tire/i.test(m.name)) {
+        m.roughness = 0.94; m.metalness = 0.02; m.envMapIntensity = 0.45; // резина зимой и летом матовая, без бликов
       } else if (/Chrome|Housing|Rim/.test(m.name)) {
-        m.envMapIntensity = 1.3;
-      } else if (/Interior|Dash|Tire|Plastic/.test(m.name)) {
+        m.envMapIntensity = 1.35; if ('roughness' in m) m.roughness = 0.22; if ('metalness' in m) m.metalness = 0.9;
+      } else if (/Interior|Dash|Plastic/.test(m.name)) {
         o.castShadow = !/Interior|Dash/.test(m.name);
       }
       // линзы и мелочь: тень кузова от них не меняется, а рисовать их пришлось бы второй раз
@@ -505,7 +508,7 @@ export function createCarModel(model, color) {
   paint.roughness = 0.25;
   paint.envMapIntensity = 1.15;
   if (gta.matt) { paint.clearcoat = 0; paint.roughness = 0.75; paint.envMapIntensity = 0.7; } // рабочие машины с картинкой на кузове не блестят
-  const finish = applyPaint(paint, color);
+  const finish = applyPaint(paint, color); paint.clearcoatRoughness = finish === 'c' ? 0.04 : finish === 'm' ? 0.5 : 0.09;
   const hsl = paint.color.getHSL({});
   if (!finish) paint.metalness = gta.matt ? 0.05 : hsl.l > 0.55 ? 0.15 : hsl.s < 0.15 ? 0.6 : 0.45;
   const group = new THREE.Group();
