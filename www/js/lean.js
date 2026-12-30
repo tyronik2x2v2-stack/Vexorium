@@ -23,6 +23,29 @@ export function leanScene(scene) {
   return scene;
 }
 
+// Кадр камеры для отсечения за кадром: позиция, базис и тангенсы полууглов обзора. out заполняется на месте (без аллокаций в кадре).
+export function camFrame(camera, out) {
+  const o = out || {};
+  camera.updateMatrixWorld();
+  const e = camera.matrixWorld.elements;
+  o.x = e[12]; o.y = e[13]; o.z = e[14];
+  o.rx = e[0]; o.ry = e[1]; o.rz = e[2];
+  o.ux = e[4]; o.uy = e[5]; o.uz = e[6];
+  o.fx = -e[8]; o.fy = -e[9]; o.fz = -e[10]; // смотрим против +Z матрицы камеры
+  o.tanV = Math.tan((camera.fov * Math.PI) / 360);
+  o.tanH = o.tanV * (camera.aspect || 1);
+  o.kx = Math.hypot(1, o.tanH); o.ky = Math.hypot(1, o.tanV); // 1/cos полуугла: точный запас для сферы у краёв кадра
+  return o;
+}
+// Сфера (x,y,z,rad) в кадре, если не целиком за какой-нибудь плоскостью. rad — запас на тело/машину у краёв кадра.
+export function sphereInView(f, x, y, z, rad) {
+  const vx = x - f.x, vy = y - f.y, vz = z - f.z;
+  const zf = vx * f.fx + vy * f.fy + vz * f.fz;
+  if (zf < -rad) return false;
+  if (Math.abs(vx * f.rx + vy * f.ry + vz * f.rz) > zf * f.tanH + rad * f.kx) return false;
+  return Math.abs(vx * f.ux + vy * f.uy + vz * f.uz) <= zf * f.tanV + rad * f.ky;
+}
+
 // Чёткость под скорость устройства. frame(мс) раз в две секунды решает, менять ли её, и возвращает новую или 0.
 // Каждая смена заново выделяет кадр в видеопамяти, поэтому меняем редко и сразу на нужный шаг.
 const LOW = 38, HIGH = 55, SPAN = 2000;
