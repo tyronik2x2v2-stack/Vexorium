@@ -1,8 +1,12 @@
 {
- "version": "4.83.0",
+ "version": "4.83.1",
  "date": "2026-12-30",
  "notes": [
-  "flat human launcher, GTA SA-style crosshair, instant remembered login via token with immediate login button, blue Telegram button, smaller phone HUD, GPS place search"
+  "на телефонах убраны карточка игрока и водяной знак",
+  "чат и ввод зажаты между миникартой и правым HUD",
+  "верхняя кнопка камеры скрыта в ландшафте",
+  "пустая броня не занимает место",
+  "сохранённые кнопки в редакторе раскладки ограничены по размеру на маленьком экране"
  ],
  "shell": 1,
  "shells": {
@@ -587,8 +591,8 @@
   },
   {
    "path": "css/hud.css",
-   "size": 39404,
-   "hash": "eb157a06bfbb488e4c89644af3ff916d6166ed6cd745184607855d6dfdc34e23"
+   "size": 41865,
+   "hash": "e60c9a582c55beed27e6a9e4739a4953714abb64ff303e7b95635bd124a0caf7"
   },
   {
    "path": "css/map.css",
@@ -1022,8 +1026,8 @@
   },
   {
    "path": "js/layout.js",
-   "size": 13618,
-   "hash": "744ce8cfd5f5f98dfdc39c930b91e3b7415a220877c82af398428a7cd722f3a3"
+   "size": 14179,
+   "hash": "e2012bb88ef92620ab53525e10b0ba229cdf5915c2f3c2cef090bfc97acdc55c"
   },
   {
    "path": "js/lean.js",
@@ -1198,7 +1202,7 @@
   {
    "path": "js/state.js",
    "size": 1641,
-   "hash": "6afcbc1bb2807b507d37326f7ec7a1b204727f50c128bde367c39f98c737df83"
+   "hash": "23643dc2a5d0479604c66004141d2f93e4d0bfe5fb8f33a692bc93f0db71c018"
   },
   {
    "path": "js/storage.js",
