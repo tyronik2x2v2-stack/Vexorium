@@ -3,8 +3,8 @@
   {
    "id": "rumap1",
    "file": "rumap1.bin",
-   "size": 21638859,
-   "sha": "61537c57d4042afcd69343586bd42b274bcbcbe819d48d65752ebd004a5cc4f3"
+   "size": 21632691,
+   "sha": "e9d900f90af64c99bdc07458681555b43ea1b7dbcda77bb8832b4a44d121c952"
   },
   {
    "id": "rumap2",
@@ -26,7 +26,7 @@
    "borrowedTextures": [],
    "noCollision": []
   },
-  "zones": 378,
+  "zones": 0,
   "cars": 0,
   "enex": 0,
   "files": 547
