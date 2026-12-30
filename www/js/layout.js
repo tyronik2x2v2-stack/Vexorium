@@ -35,6 +35,13 @@ export const LAYOUT_ITEMS = [
 // в раскладках до 4.8 машина управлялась джойстиком: места её старых кнопок не подходят к педалям
 const LAYOUT_V = 2;
 const placeOf = (it, layout = G.settings?.layout) => (it.grp !== 'car' || layout?._v >= LAYOUT_V ? layout?.[it.id] : null);
+const smallLayoutScreen = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse) and (max-height: 540px)').matches;
+// На телефоне в ландшафте сохранённые кнопки размером до 200% (например, огонь) закрывают HUD — при применении масштаб ужимаем.
+const scaleFor = (id, L) => {
+  const raw = clamp(Number(L?.s) || 1, 0.5, 2);
+  if (!smallLayoutScreen()) return raw;
+  return Math.min(raw, id === 'top-buttons' ? 1.05 : 1.25);
+};
 
 const STYLE_KEYS = ['position', 'left', 'top', 'right', 'bottom', 'margin', 'translate', 'scale', 'opacity'];
 
@@ -56,7 +63,7 @@ export function applyLayout(layout = G.settings?.layout) {
     Object.assign(el.style, {
       position: 'fixed', right: 'auto', bottom: 'auto', margin: '0',
       left: clamp(L.x, 1, 99) + '%', top: clamp(L.y, 1, 99) + '%',
-      translate: '-50% -50%', scale: String(L.s || 1),
+      translate: '-50% -50%', scale: String(scaleFor(it.id, L)),
       opacity: L.o != null ? String(L.o) : '',
     });
   }
@@ -79,7 +86,7 @@ function measure() {
     const el = $(it.id);
     const r = el.getBoundingClientRect();
     const L = placeOf(it);
-    return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: el.offsetWidth, h: el.offsetHeight, s: L?.s || 1, o: L?.o ?? null, vis: r.width > 0 };
+    return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: el.offsetWidth, h: el.offsetHeight, s: scaleFor(it.id, L), o: L?.o ?? null, vis: r.width > 0 };
   };
   for (const mode of ['foot', 'car']) {
     game.classList.add('lay-edit', 'lay-' + mode);

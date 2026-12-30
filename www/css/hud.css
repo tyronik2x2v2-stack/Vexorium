@@ -392,3 +392,29 @@
   #joystick { width: calc(104px * var(--joy, 1)); height: calc(104px * var(--joy, 1)); }
 }
 @media (prefers-reduced-motion: reduce) { .tg-btn { transition: none; } .tg-btn:active { transform: none; } }
+
+/* ===== 4.83.1: телефонный HUD без налезаний — лишние панели убраны ===== */
+/* Карточка игрока и водяной знак на сенсорных устройствах не нужны: имя/уровень/ID уже есть в паузе, а знак только занимает угол. */
+@media (pointer: coarse) {
+  #hud-bl, #vx-mark { display: none !important; }
+}
+@media (pointer: coarse) and (max-height: 540px) {
+  :root { --mm: min(112px, 24vh, 20vw); }
+  #game { --k: .82; }
+  /* левая колонка одной ширины: миникарта, под ней только название навигатора без расстояния */
+  #minimap-wrap { width: var(--mm); height: var(--mm); left: calc(max(8px, env(safe-area-inset-left)) + 2px); top: calc(max(8px, env(safe-area-inset-top)) + 2px); }
+  #mm-nav { left: calc(max(8px, env(safe-area-inset-left)) + 2px); top: calc(max(8px, env(safe-area-inset-top)) + var(--mm) + 8px); width: var(--mm); max-width: var(--mm); box-sizing: border-box; padding: 4px 8px; }
+  #mm-nav-name { max-width: calc(var(--mm) - 16px); font-size: 11px; }
+  #mm-nav-dist { display: none; }
+  /* чат и поле ввода — между левой колонкой и верхними кнопками: не залезают ни под миникарту, ни под правый HUD */
+  #chat, #chat-input-wrap { left: calc(max(8px, env(safe-area-inset-left)) + var(--mm) + 12px); width: min(430px, max(180px, calc(100vw - max(8px, env(safe-area-inset-left)) - var(--mm) - 288px))); }
+  #chat { top: calc(max(8px, env(safe-area-inset-top)) + 2px); }
+  .cl { width: fit-content; max-width: 100%; font-size: calc(11px * var(--chat-size, 1)); padding: 1px 7px 2px; }
+  /* сверху оставляем нужное, включая чат (без него на телефоне не открыть ввод при пустой ленте); вид камеры меняется в настройках */
+  #top-buttons [data-act="camera"] { display: none !important; }
+  #top-buttons { max-width: calc(100vw - var(--mm) - 24px); }
+  /* пустая броня и большой круг оружия только добавляют шум */
+  .vb.ar.zero { display: none; } .hud-vit.safe .vb.ar.zero { display: flex; }
+  #hud-gun { width: calc(46px * var(--s)); height: calc(46px * var(--s)); }
+  .vt { width: calc(58px * var(--s)); }
+}
