@@ -73,6 +73,10 @@ jobs:
                   shutil.copy2(by_name[dest.name], dest)
                   fixed += 1
           print('gta.dat path fixes:', fixed)
+          # map.zon/info.zon в архиве — оригинальные SA-файлы: районы получаются сан-андреасские.
+          # Мод свои zon не поставляет, поэтому скармливаем сборщику пустые — районов не будет вовсе.
+          for zn in ('map.zon', 'info.zon'):
+              (inp / 'data' / zn).write_text('', encoding='latin1')
           print('data:', data_dir)
           print('input/data files:', sum(len(f) for _, _, f in os.walk(inp / 'data')))
           print('input/models imgs:', n, [p.name for p in (inp / 'models').iterdir()])
