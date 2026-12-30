@@ -240,19 +240,22 @@ export class GtaMap {
     const M = new THREE.ShaderMaterial({
       uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...this.waterU }, fog: true, transparent: true, side: THREE.DoubleSide,
       vertexShader: 'varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 mvPosition=viewMatrix*w; gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
-      fragmentShader: `uniform float uTime; uniform vec3 uDeep,uSky; varying vec3 vW;
+      fragmentShader: `uniform float uTime,uSnow,uNight; uniform vec3 uDeep,uSky; varying vec3 vW;
 #include <common>
 #include <fog_pars_fragment>
 void main(){ vec2 p=vW.xz; float t=uTime;
  vec2 n=vec2(sin(p.x*.35+t*1.1+sin(p.y*.21+t*.7)*1.6)+.6*sin(p.y*1.1-t*1.7+p.x*.5), cos(p.y*.31-t*.9+sin(p.x*.27-t*.5)*1.7)+.6*sin(p.x*1.3+t*1.5-p.y*.4));
  vec3 V=cameraPosition-vW; float d=length(V); V/=d; vec3 N=normalize(vec3(n.x,14.+d*.08,n.y));
  float f=pow(1.-clamp(abs(dot(N,V)),0.,1.),4.)*.6+.06; vec3 c=mix(uDeep,uSky,f)+pow(max(0.,dot(N,normalize(V+vec3(.5,.7,.3)))),260.)*uSky*.25;
- gl_FragColor=vec4(c,mix(.93,.985,f));
+ float iceN=.5+.5*sin(p.x*.11+sin(p.y*.17+t*.03)*1.7)*sin(p.y*.13-t*.02+sin(p.x*.05+t*.013)*1.3);
+ float iceK=uSnow*smoothstep(.42,.78,iceN)*(.65+.35*(1.-uNight)); // зимой вода местами покрывается льдом, в темноте он почти не виден
+ c=mix(c,vec3(.74,.84,.94),iceK*.78); f=mix(f,.22,iceK);
+ gl_FragColor=vec4(c,mix(.93,.985,f)+iceK*.01);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  #include <fog_fragment>
 }` });
-    M.uniforms.uTime = this.waterU.uTime; M.uniforms.uDeep = this.waterU.uDeep; M.uniforms.uSky = this.waterU.uSky;
+    M.uniforms.uTime = this.waterU.uTime; M.uniforms.uSnow = snowU.uSnow; M.uniforms.uNight = this.u.uNight; M.uniforms.uDeep = this.waterU.uDeep; M.uniforms.uSky = this.waterU.uSky;
     this.water = new THREE.Mesh(g, M); this.water.frustumCulled = false; this.water.renderOrder = -1; this.group.add(this.water);
   }
 
@@ -297,7 +300,7 @@ void main(){ vec2 p=vW.xz; float t=uTime;
   dist(c, x, z) { const b = c.b; return Math.hypot(Math.max(b[0] - x, 0, x - b[3]), Math.max(b[2] - z, 0, z - b[5])); }
 
   update(dt, x, y, z) {
-    this.waterU.uTime.value += dt; this.t += dt; this.col.update(x, z); this.breaks?.update(dt, x, z);
+    this.waterU.uTime.value += dt; snowU.uTime.value += dt; this.t += dt; this.col.update(x, z); this.breaks?.update(dt, x, z);
     if (this.t < 0.15) return; this.t = 0;
     const inside = y > 850, now = performance.now(), q = []; this.inside = inside; this.water.visible = !inside; setSnow(inside);
     const night = this.hour >= 20 || this.hour < 6;

@@ -79,10 +79,16 @@ class NewYear {
     this.big = inst(fir(true), BIG.length); this.small = inst(fir(false), 46); this.men = inst(snowman(), 16);
     this.stars = new THREE.InstancedMesh(star(), new THREE.MeshStandardMaterial({ color: '#ffb81f', emissive: '#ff9d0a', emissiveIntensity: 1.6, roughness: 0.35, metalness: 0.4 }), BIG.length + 46); this.stars.count = 0; this.stars.frustumCulled = false; this.group.add(this.stars);
     this.bulbs = new Bulbs(this.group); this.hi = spiral(520, 13); this.lo = spiral(46, 5); this.text = letters(`С НОВЫМ ${YEAR()} ГОДОМ!`, 1.5);
-    // круги света фонарей на снегу: аддитивные диски вокруг ближайших столбов, яркость — ночью
-    this.poolMat = new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    // круги света фонарей на снегу: мягкий радиальный градиент вместо жёсткого диска, яркость — ночью
+    const pc = document.createElement('canvas'); pc.width = pc.height = 128; const pg = pc.getContext('2d');
+    const pgrad = pg.createRadialGradient(64, 64, 2, 64, 64, 64); pgrad.addColorStop(0, 'rgba(255,255,255,1)'); pgrad.addColorStop(0.35, 'rgba(255,255,255,.55)'); pgrad.addColorStop(1, 'rgba(255,255,255,0)');
+    pg.fillStyle = pgrad; pg.fillRect(0, 0, 128, 128);
+    this.poolMat = new THREE.MeshBasicMaterial({ color: '#ff9a3c', map: new THREE.CanvasTexture(pc), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
     this.pools = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20), this.poolMat, 80);
     this.pools.count = 0; this.pools.frustumCulled = false; this.pools.renderOrder = 4; this.group.add(this.pools);
+    // сугробы у основания фонарей и уличных деревьев: приплюснутые сферы из общего материала
+    this.drifts = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshStandardMaterial({ color: '#eef4fb', roughness: 0.95, metalness: 0 }), 96);
+    this.drifts.count = 0; this.drifts.frustumCulled = false; this.drifts.receiveShadow = true; this.group.add(this.drifts);
     for (const b of BIG) { const r = b.r ?? b.h * 0.13; G.world.col.extra.push({ minX: b.x - r, maxX: b.x + r, minZ: b.z - r, maxZ: b.z + r, y0: b.y - 1, y1: b.y + b.h * 0.7 }); }
     for (const [x, y, z, h] of SMALL) G.world.col.extra.push({ minX: x - h * 0.1, maxX: x + h * 0.1, minZ: z - h * 0.1, maxZ: z + h * 0.1, y0: y - 1, y1: y + h });
     for (const [x, y, z] of SNOWMEN) G.world.col.extra.push({ minX: x - 0.4, maxX: x + 0.4, minZ: z - 0.4, maxZ: z + 0.4, y0: y - 1, y1: y + 1.8 });
@@ -103,7 +109,7 @@ class NewYear {
     if (cross) out.push(Object.assign({ q: cross, cross: true })); if (next && !(next.to || []).some((o) => o.q === L)) out.push({ q: next }); if (L.d < 70) L.to = out; return out; // издалека соседи могли ещё не загрузиться
   }
   build(x, z, y) {
-    const B = this.bulbs, R = this.far, q = G.settings?.graphics, glowK = lampGlow(G.world.night || 0); B.begin(); let ns = 0, nb = 0, nst = 0, np = 0; const near = (px, pz, r = R) => Math.hypot(px - x, pz - z) < r; const top = (px, py, pz, s, ry) => this.stars.setMatrixAt(nst++, M4.compose(P1.set(px, py, pz), Q.setFromAxisAngle(UP, ry), V(s, s, s)));
+    const B = this.bulbs, R = this.far, q = G.settings?.graphics, glowK = lampGlow(G.world.night || 0); B.begin(); let ns = 0, nb = 0, nst = 0, np = 0, nd = 0; const drift = (px, py, pz, r, ry) => { if (nd < 96) this.drifts.setMatrixAt(nd++, M4.compose(P1.set(px, py + 0.02, pz), Q.setFromAxisAngle(UP, ry), V(r, r * 0.17, r * 0.82))); }; const near = (px, pz, r = R) => Math.hypot(px - x, pz - z) < r; const top = (px, py, pz, s, ry) => this.stars.setMatrixAt(nst++, M4.compose(P1.set(px, py, pz), Q.setFromAxisAngle(UP, ry), V(s, s, s)));
     for (const b of BIG) {
       if (!near(b.x, b.z, 420)) continue; this.big.setMatrixAt(nb++, M4.compose(P1.set(b.x, b.y, b.z), Q.setFromAxisAngle(UP, b.a || 0), V(b.h, b.h, b.h))); top(b.x, b.y + b.h * 1.0, b.z, b.h * 0.045, b.a || 0);
       const step = near(b.x, b.z, 160) ? 1 : 3; for (let i = 0; i < this.hi.length; i += step) { const p = this.hi[i]; B.add(b.x + p[0] * b.h, b.y + p[1] * b.h, b.z + p[2] * b.h, LIGHTS[i % 5], rnd(i), 0.012 * b.h); } B.add(b.x, b.y + b.h, b.z, GOLD, -1, b.h * 0.1);
@@ -114,9 +120,9 @@ class NewYear {
     const l = this.near(x, z, R).slice(0, q === 'low' ? 26 : q === 'medium' ? 46 : 80), done = new Set();
     for (const L of l) {
       const id = Math.round(L.px * 7 + L.pz * 13);
-      if (L.tree) { const o = L.o.m.box, w = (o[3] - o[0]) / 2, h = o[4] - o[1]; for (let i = 0; i < 44; i++) { const a = i * 2.4, k = rnd(i + id), yy = L.o.y + o[1] + h * (0.42 + 0.5 * k), r = w * 0.8 * Math.sin(Math.PI * (0.18 + 0.72 * k)); B.add(L.px + Math.cos(a) * r, yy, L.pz + Math.sin(a) * r, WARM, i % 3 ? -1 : k, 0.055); } continue; }
+      if (L.tree) { const o = L.o.m.box, w = (o[3] - o[0]) / 2, h = o[4] - o[1]; drift(L.px, L.y0, L.pz, Math.max(1.1, w * 0.55), id); for (let i = 0; i < 44; i++) { const a = i * 2.4, k = rnd(i + id), yy = L.o.y + o[1] + h * (0.42 + 0.5 * k), r = w * 0.8 * Math.sin(Math.PI * (0.18 + 0.72 * k)); B.add(L.px + Math.cos(a) * r, yy, L.pz + Math.sin(a) * r, WARM, i % 3 ? -1 : k, 0.055); } continue; }
       const H = L.y1 - L.y0, tone = id & 1 ? WARM : ICE;
-      if (glowK > 0) { B.add(L.px, L.y1 - 0.35, L.pz, WARM, -1, 0.34); B.add(L.px, L.y1 - 0.35, L.pz, LAMPC, -1, 0.13); if (np < 80) this.pools.setMatrixAt(np++, M4.compose(P1.set(L.px, L.y0 + 0.08, L.pz), FLAT, V(7.5, 7.5, 7.5))); } // голова фонаря светится, на снегу — круг света
+      drift(L.px, L.y0, L.pz, L.wide ? 1.35 : 0.95, id); if (glowK > 0) { B.add(L.px, L.y1 - 0.35, L.pz, WARM, -1, 0.34); B.add(L.px, L.y1 - 0.35, L.pz, LAMPC, -1, 0.13); if (np < 80) this.pools.setMatrixAt(np++, M4.compose(P1.set(L.px, L.y0 + 0.08, L.pz), FLAT, V(7.5, 7.5, 7.5))); } // голова фонаря светится, на снегу — круг света
       for (let i = 0; i < 22; i++) { const u = i / 22, a = u * 5 * Math.PI * 2; B.add(L.px + Math.cos(a) * 0.17, L.y0 + 0.9 + u * Math.min(3.4, H * 0.5), L.pz + Math.sin(a) * 0.17, tone, i % 4 ? -1 : u, 0.045); }
       const to = this.links(L, l), m = to.find((o) => o.cross)?.q, A = L.o.q, ang = m ? Math.atan2(m.px - L.px, m.pz - L.pz) + Math.PI / 2 : Math.atan2(2 * (A[3] * A[1] + A[0] * A[2]), 1 - 2 * (A[1] * A[1] + A[2] * A[2])), sx = Math.cos(ang), sz = -Math.sin(ang), yy = L.y0 + Math.min(4.9, H * 0.68);
       // звезда или снежинка на столбе
@@ -128,7 +134,7 @@ class NewYear {
         for (let i = 1; i <= n; i++) { const u = i / n, cx = L.px + (m.px - L.px) * u, cz = L.pz + (m.pz - L.pz) * u, cy = ya + (yb - ya) * u - 4 * u * (1 - u) * d * 0.04; B.line(px, py, pz, cx, cy, cz); if (i < n) B.add(cx, cy - 0.09, cz, cross ? LIGHTS[i % 5] : i % 2 ? WARM : tone, cross ? (i % 5) / 5 : -1, 0.075); px = cx; py = cy; pz = cz; }
       }
     }
-    this.big.count = nb; this.small.count = ns; this.men.count = nm; this.stars.count = nst; this.pools.count = np; for (const m of [this.big, this.small, this.men, this.stars, this.pools]) m.instanceMatrix.needsUpdate = true; B.end(); this.lampsNow = l;
+    this.big.count = nb; this.small.count = ns; this.men.count = nm; this.stars.count = nst; this.pools.count = np; this.drifts.count = nd; for (const m of [this.big, this.small, this.men, this.stars, this.pools, this.drifts]) m.instanceMatrix.needsUpdate = true; B.end(); this.lampsNow = l;
   }
   update(dt) {
     if (!G.world?.gta || !isWinter()) { if (this.on) this.group.visible = false; return; } // украшения и фонари — всю зиму, надпись — только к Новому году
