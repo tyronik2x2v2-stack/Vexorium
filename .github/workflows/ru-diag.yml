@@ -76,7 +76,7 @@ jobs:
               log('manifest cell size: ' + str(man.get('cell')))
               for layer in ('hd', 'lod', 'int'):
                   cells = man.get('cells', {}).get(layer, {})
-                  bounds = [entry[0] for entry in cells.values()] or []
+                  bounds = list(cells.values())
                   if bounds:
                       xs = [b[0] for b in bounds] + [b[3] for b in bounds]; zs = [b[2] for b in bounds] + [b[5] for b in bounds]
                       log(f'{layer}: {len(bounds)} cells, x [{min(xs):.0f}..{max(xs):.0f}] z [{min(zs):.0f}..{max(zs):.0f}]')
@@ -102,7 +102,7 @@ jobs:
           cat > work/diag.mjs <<'EOF'
           import fs from 'node:fs';
           import path from 'node:path';
-          import { ImgSet, parseBinIpl } from './tools/gtasa/rw.mjs';
+          import { ImgSet, parseBinIpl } from './../tools/gtasa/rw.mjs';
           const lines = [];
           try {
             const walk = (d, acc = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); e.isDirectory() ? walk(p, acc) : acc.push(p); } return acc; };
@@ -133,6 +133,37 @@ jobs:
               let cx = 0, cz = 0;
               for (const i of inst) { const x = i.p[0], z = -i.p[1]; minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); sx += x; sz += z; nn++; cx += x; cz += z; }
               lines.push(`${path.basename(p)}: ${inst.length} inst` + (inst.length ? ` center ${(cx / inst.length).toFixed(0)},${(cz / inst.length).toFixed(0)}` : ''));
+            }
+            // текстовые IPL из зипа: число inst
+            for (const p of all) {
+              if (!/\.ipl$/i.test(p)) continue;
+              const b = fs.readFileSync(p);
+              const head = b.toString('latin1', 0, 4);
+              if (head === 'bnry') {
+                const inst = parseBinIpl(b);
+                lines.push(`BINIPL ${path.basename(p)}: ${inst.length}`);
+              } else {
+                const txt = b.toString('latin1');
+                const n = (txt.match(/^\d+/gm) || []).length;
+                lines.push(`TXTIPL ${path.basename(p)}: inst~${n} bytes=${b.length}`);
+              }
+            }
+            // бинарные IPL внутри img: имена + число инстансов
+            if (imgFile) {
+              const img2 = new ImgSet([imgFile]);
+              for (const n of img2.names('.ipl').sort()) {
+                const raw = img2.get(n);
+                const inst = raw ? parseBinIpl(raw) : [];
+                lines.push(`IMGipl ${n}: ${inst.length} inst`);
+              }
+              // заголовок nodes*.dat из папки Import: первые 5 int32
+              for (const p of all) {
+                if (!/nodes\d+\.dat$/i.test(p)) continue;
+                const b = fs.readFileSync(p);
+                const ints = [0, 1, 2, 3, 4].map((i) => b.readUInt32LE(i * 4));
+                lines.push(`nodeshdr ${path.basename(p)} size=${b.length} ints=${ints.join(',')}`);
+                break;
+              }
             }
             lines.push(`IPL bbox x[${minX.toFixed(0)}..${maxX.toFixed(0)}] z[${minZ.toFixed(0)}..${maxZ.toFixed(0)}] centroid ${(sx / nn).toFixed(0)},${(sz / nn).toFixed(0)} n=${nn}`);
           } catch (e) {
