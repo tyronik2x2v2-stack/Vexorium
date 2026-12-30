@@ -1,10 +1,10 @@
 {
- "version": "4.84.1",
+ "version": "4.85.0",
  "date": "2026-12-30",
  "notes": [
-  "Оптимизация по примеру frustum culling: персонажи и машины за кадром камеры и за туманом больше не рисуются (раньше модели персонажей рисовались всегда, даже за спиной)",
-  "во встроенном городе чанки стали мельче вдвое — отсечение срабатывает чаще",
-  "ближайших фонарей ночью выбираем одним проходом без сортировки всех ламп города"
+  "Новый сервер «Русская зима»: карта России с Google Диска (те же паки rumap1/rumap2, скачиваются при первом входе), второй изолированный мир /wsru в том же сервере (аккаунты и прогресс отдельно, всё с чистого листа), вечная зима",
+  "маркеры по-русски по всей карте — мэрия, банк, полиция, больница, автосалон, работы, клады и шахтёрские камни у дорог",
+  "точки появления в центре и по сторонам карты"
  ],
  "shell": 1,
  "shells": {
@@ -109,8 +109,8 @@
   },
   {
    "path": "assets/private.json",
-   "size": 2311,
-   "hash": "26051980773a8df5970c60c3abdb2521030e590d5ae30b85a6c13f7e7ab855b5"
+   "size": 2841,
+   "hash": "1a8c15d82fe82788755aa30086c55758e13e02108ae061eeb3a50cb2ca133bc9"
   },
   {
    "path": "assets/rig.glb",
@@ -889,8 +889,8 @@
   },
   {
    "path": "js/game.js",
-   "size": 30693,
-   "hash": "7eddebc302affe9f456a24a0258ad1517b0d4587381e17ffaa2bbd97f87c08b5"
+   "size": 31474,
+   "hash": "87eaca43e8a54c27cbc61767da7516f0de17c63116a48bad5ea15ed2ed678cbf"
   },
   {
    "path": "js/gameplay.js",
@@ -911,6 +911,11 @@
    "path": "js/gtafiles.js",
    "size": 10655,
    "hash": "76902d815e5dbbd2b333fc4a4689cee353383f174665474ba2222b5637e852f3"
+  },
+  {
+   "path": "js/gtaru-places.js",
+   "size": 4842,
+   "hash": "e4173301090306c2eccc3ba466f505195f2cbfb5f9f8dc5b1480f15c220866af"
   },
   {
    "path": "js/gtasa-col.js",
@@ -939,8 +944,8 @@
   },
   {
    "path": "js/gtasa-world.js",
-   "size": 25514,
-   "hash": "83cbdecc2410047a1aa84df502f559ea5b6bc05541451c8c9896d1b9f367aae7"
+   "size": 26234,
+   "hash": "eb81af8cc74071ed4f67f943b742f6ff3aa91f9d25f07e1135d1f5ff824efd42"
   },
   {
    "path": "js/gtasky.js",
@@ -1039,8 +1044,8 @@
   },
   {
    "path": "js/main.js",
-   "size": 53760,
-   "hash": "19b2a8070b7d15854bdc99b6fa4cd7ee8d746f65e97fe568fb08c24720d5b9a4"
+   "size": 53814,
+   "hash": "b29cb8a1edb0d30b19fef6735bcef01a8356e34e06fee6ea98d7bde4a7772ef4"
   },
   {
    "path": "js/map.js",
@@ -1064,8 +1069,8 @@
   },
   {
    "path": "js/net.js",
-   "size": 36886,
-   "hash": "77f96c4af20bff557d4514c5efc8f4598cce795c25b1ca3cab356ef9154f54d2"
+   "size": 37012,
+   "hash": "e46089ef2bc1dc9192073ca283d22b46475f11ae3576df370fac750d6b190e8a"
   },
   {
    "path": "js/newbie.js",
@@ -1109,8 +1114,8 @@
   },
   {
    "path": "js/ping.js",
-   "size": 1909,
-   "hash": "bd55b130357d6a945efa538431a8425bedbe2c0ea0cbc152b8032e3d6842910c"
+   "size": 2057,
+   "hash": "8f175573339b8fd0d7e9580b1eef71f05521fc4d360f366521c8f5ba29b67e50"
   },
   {
    "path": "js/player.js",
@@ -1200,7 +1205,7 @@
   {
    "path": "js/state.js",
    "size": 1641,
-   "hash": "440f6d8fc28ac10a5307abb6af5ae40c0358ea4e42b872bb03353d7f7ab36e58"
+   "hash": "2e747f0cdb64549dabde2833f7781432e03c5785e7a466fa5fa6df0ce94e2d96"
   },
   {
    "path": "js/storage.js",
@@ -1289,8 +1294,8 @@
   },
   {
    "path": "js/winter.js",
-   "size": 7092,
-   "hash": "8ee38dd2ad114beb2fea68654576135dfc852fb729659aa99d498adba103cf67"
+   "size": 7189,
+   "hash": "94376272fda03ea9dcea04812c5715c988c083ad3fe316bf37375a49889da48f"
   },
   {
    "path": "js/world.js",
@@ -1399,8 +1404,8 @@
   },
   {
    "path": "servers.json",
-   "size": 236,
-   "hash": "325a686bdb2593b87078cb4f5e1be1f67de1e51d969bc3a4818b5aa689c254fc"
+   "size": 472,
+   "hash": "6033200b2d63fae0e2c8a710ab14f38b26a8e5a8b5f268e62d97aa94f7b13990"
   }
  ]
 }
