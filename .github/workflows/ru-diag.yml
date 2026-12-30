@@ -1,0 +1,161 @@
+name: RU map diag (one-off)
+# Одноразовая диагностика: что внутри zip русской карты и текущих паков rumap-packs.
+# Отчёт (diag3.txt + radar-cur.png) коммитится обратно в ветку — песочница читает только git.
+on:
+  push:
+    branches: [arena/ed3d8c38-vexorium]
+    paths: ['tools/rumap/diag-trigger.txt', '.github/workflows/ru-diag.yml']
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download zip and packs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install --quiet gdown
+          python3 -m gdown "$(cat tools/rumap/drive-id.txt)" -O rumap.zip
+          ls -la rumap.zip
+          mkdir -p work/bins
+          gh release download rumap-packs -p 'rumap*.bin' -D work/bins
+          ls -la work/bins
+      - name: Inspect packs and zip
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, struct, zlib, json, os, shutil
+          out = []
+          z = zipfile.ZipFile('rumap.zip')
+          raw = pathlib.Path('work/raw')
+          for i in z.infolist():
+              name = i.filename.replace('\\', '/')
+              if name.endswith('/'):
+                  continue
+              dest = raw / name
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              with z.open(i) as src, open(dest, 'wb') as f:
+                  shutil.copyfileobj(src, f)
+          out.append('zip entries: ' + str(len(z.infolist())))
+          # --- распаковка VXMAP01 ---
+          def unpack(binpath, destdir):
+              b = binpath.read_bytes()
+              assert b[:8] == b'VXMAP01\n', b[:8]
+              count = struct.unpack_from('<I', b, 20)[0]
+              o = 24; files = []
+              for _ in range(count):
+                  nl, rawlen, plen, crc = struct.unpack_from('<HIII', b, o); o += 14
+                  name = b[o:o+nl].decode(); o += nl
+                  data = zlib.decompress(b[o:o+plen], -15); o += plen
+                  assert len(data) == rawlen, (name, len(data), rawlen)
+                  files.append((name, rawlen))
+                  if name in ('manifest.json', 'radar.png'):
+                      d = destdir / name; d.parent.mkdir(parents=True, exist_ok=True); d.write_bytes(data)
+              return files
+          pkgdir = pathlib.Path('work/pkg')
+          allfiles = []
+          for binp in sorted(pathlib.Path('work/bins').glob('*.bin')):
+              fs = unpack(binp, pkgdir)
+              out.append(f'{binp.name}: {len(fs)} files, {sum(s for _, s in fs)} bytes')
+              allfiles += fs
+          names = [n for n, _ in allfiles]
+          out.append('radar.png in packs: ' + str('radar.png' in names) + (f" size={dict(allfiles).get('radar.png')}" if 'radar.png' in names else ''))
+          out.append('top10 by size: ' + json.dumps(sorted(allfiles, key=lambda x: -x[1])[:10]))
+          man = json.loads((pkgdir / 'manifest.json').read_text())
+          out.append('manifest cell size: ' + str(man.get('cell')))
+          for layer in ('hd', 'lod', 'int'):
+              cells = man.get('cells', {}).get(layer, {})
+              bounds = [entry[0] for entry in cells.values()] or []
+              if bounds:
+                  xs = [b[0] for b in bounds] + [b[3] for b in bounds]; zs = [b[2] for b in bounds] + [b[5] for b in bounds]
+                  out.append(f'{layer}: {len(bounds)} cells, x [{min(xs):.0f}..{max(xs):.0f}] z [{min(zs):.0f}..{max(zs):.0f}]')
+              else:
+                  out.append(f'{layer}: 0 cells')
+          out.append('col cells: ' + str(len(man.get('col', []))) + ' water: ' + str(len(man.get('water', []))))
+          # --- заголовки nodes*.dat из папки Import ---
+          nd = []
+          for p in sorted(raw.rglob('nodes*.dat')):
+              if p.is_file():
+                  b = p.read_bytes()
+                  n = struct.unpack_from('<I', b, 0)[0] if len(b) >= 20 else -1
+                  nd.append((p.name, len(b), n))
+          out.append('nodes files in zip (name,size,nodeCount@0): ' + json.dumps(nd))
+          pathlib.Path('tools/rumap/diag3.txt').write_text('\n'.join(out) + '\n')
+          if (pkgdir / 'radar.png').exists():
+              shutil.copy2(pkgdir / 'radar.png', 'tools/rumap/radar-cur.png')
+          print('\n'.join(out))
+          PY
+      - name: Inspect modfiles.img and IPL bounds
+        run: |
+          cat > work/diag.mjs <<'EOF'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import { ImgSet, parseBinIpl } from './tools/gtasa/rw.mjs';
+          const lines = [];
+          const walk = (d, acc = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); e.isDirectory() ? walk(p, acc) : acc.push(p); } return acc; };
+          const all = walk('work/raw');
+          const imgFile = all.find((p) => /modfiles\.img$/i.test(p));
+          lines.push('modfiles: ' + imgFile + ' ' + (imgFile ? fs.statSync(imgFile).size : 0));
+          if (imgFile) {
+            const img = new ImgSet([imgFile]);
+            const cnt = (ext) => img.names(ext).length;
+            lines.push(`img entries: txd=${cnt('.txd')} dff=${cnt('.dff')} ipl=${cnt('.ipl')} ide=${cnt('.ide')} col=${cnt('.col')} dat=${cnt('.dat')}`);
+            const radar = [...img.map.keys()].filter((k) => /^radar\d+\.txd$/.test(k));
+            lines.push('radar txd in img: ' + radar.length + ' ' + radar.slice(0, 3).join(','));
+            const nodes = [...img.map.keys()].filter((k) => /^nodes\d+\.dat$/.test(k));
+            const nz = [];
+            for (const k of nodes) { const b = img.get(k); if (b && b.length >= 20) { const n = b.readUInt32LE(0); if (n > 0) nz.push(k + ':' + n + '@' + b.length); } }
+            lines.push('nodes dat in img: ' + nodes.length + ' nonzero: ' + nz.join(' '));
+            const ipls = img.names('.ipl');
+            lines.push('ipl in img: ' + ipls.slice(0, 10).join(','));
+          }
+          // границы инстансов из IPL зипа (мировые: x, z=-y файла)
+          let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9, sx = 0, sz = 0, nn = 0;
+          for (const p of all) {
+            if (!/\.ipl$/i.test(p)) continue;
+            const b = fs.readFileSync(p);
+            if (b.toString('latin1', 0, 4) !== 'bnry') continue;
+            const inst = parseBinIpl(b);
+            let cx = 0, cz = 0;
+            for (const i of inst) { const x = i.p[0], z = -i.p[1]; minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); sx += x; sz += z; nn++; cx += x; cz += z; }
+            lines.push(`${path.basename(p)}: ${inst.length} inst` + (inst.length ? ` center ${(cx / inst.length).toFixed(0)},${(cz / inst.length).toFixed(0)}` : ''));
+          }
+          lines.push(`IPL bbox x[${minX.toFixed(0)}..${maxX.toFixed(0)}] z[${minZ.toFixed(0)}..${maxZ.toFixed(0)}] centroid ${(sx / nn).toFixed(0)},${(sz / nn).toFixed(0)} n=${nn}`);
+          fs.appendFileSync('tools/rumap/diag3.txt', lines.join('\n') + '\n');
+          console.log(lines.join('\n'));
+          EOF
+          node work/diag.mjs
+      - name: Commit report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os, json, base64, urllib.request, urllib.error
+          repo = os.environ['GITHUB_REPOSITORY']; branch = 'arena/ed3d8c38-vexorium'; tok = os.environ['GH_TOKEN']
+          def api(method, path, body=None):
+              req = urllib.request.Request(f'https://api.github.com/repos/{repo}{path}', method=method,
+                  data=json.dumps(body).encode() if body is not None else None,
+                  headers={'Authorization': f'Bearer {tok}', 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json'})
+              with urllib.request.urlopen(req) as r: return json.loads(r.read())
+          files = [f for f in ['tools/rumap/diag3.txt', 'tools/rumap/radar-cur.png'] if os.path.exists(f)]
+          for attempt in range(3):
+              try:
+                  parent = api('GET', f'/git/ref/heads/{branch}')['object']['sha']
+                  base_tree = api('GET', f'/git/commits/{parent}')['tree']['sha']
+                  entries = []
+                  for f in files:
+                      blob = api('POST', '/git/blobs', {'content': base64.b64encode(open(f, 'rb').read()).decode(), 'encoding': 'base64'})
+                      entries.append({'path': f, 'mode': '100644', 'type': 'blob', 'sha': blob['sha']})
+                  tree = api('POST', '/git/trees', {'base_tree': base_tree, 'tree': entries})
+                  commit = api('POST', '/git/commits', {'message': 'chore(ru-map): diag report [skip ci]', 'tree': tree['sha'], 'parents': [parent]})
+                  api('PATCH', f'/git/refs/heads/{branch}', {'sha': commit['sha'], 'force': False})
+                  print('committed', commit['sha']); break
+              except urllib.error.HTTPError as e:
+                  print('attempt', attempt, 'failed', e.code)
+                  if attempt == 2: raise
+          PY
