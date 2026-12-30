@@ -5,6 +5,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { A } from './assets.js';
 import { G } from './state.js';
 import { carKey } from './gtafiles.js';
+import { camFrame, sphereInView } from './lean.js';
 
 const FAR = 62, NEAR = 54, M = new THREE.Matrix4(), inv = new THREE.Matrix4(), N = new THREE.Matrix3(), p = new THREE.Vector3();
 const single = (o) => o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.layers.mask === 1;
@@ -61,6 +62,21 @@ export function setFar(v, on) {
   const m = v.m; if (!!m.farOn === on) return;
   if (on) { if (m.far === undefined) m.far = build(v); if (!m.far) return; }
   m.farOn = on; m.far.visible = on; m.root.visible = !on;
+}
+const _cv = {};
+// Группу далёкой/задней машины прячем целиком: детали по отдельности отсекает three, но проход по сцене, тени и анимации колёс она всё равно платит.
+export function carCull() {
+  const c = G.camera; if (!c) return;
+  const f = camFrame(c, _cv), far = (G.scene?.fog?.far || 400) + 40;
+  for (const v of G.vehicles) {
+    if (v.disposed || v === G.player?.vehicle) continue; // свою машину не прячем никогда
+    if (!G.world?.gta && v.kind === 'parked') continue; // во встроенном городе припаркованные прячет таймер мира (200 м)
+    const rad = Math.hypot(v.spec.len || 4, v.spec.wid || 2) / 2 + 0.5;
+    const dx = v.x - c.position.x, dy = (v.y || 0) + 1 - c.position.y, dz = v.z - c.position.z;
+    const lim = far + rad;
+    const vis = dx * dx + dy * dy + dz * dz <= lim * lim && sphereInView(f, v.x, (v.y || 0) + 1, v.z, rad);
+    if (v.group.visible !== vis) v.group.visible = vis;
+  }
 }
 let t = 0;
 export function farCars() {

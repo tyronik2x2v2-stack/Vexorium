@@ -1,10 +1,10 @@
 {
- "version": "4.84.0",
+ "version": "4.84.1",
  "date": "2026-12-30",
  "notes": [
-  "Зимняя карта и снег: колеи и слякоть на дорогах, искры снега, лёд на воде, сугробы у фонарей, мягкий свет фонарей и порывы снега",
-  "на картах разметка дорог, кольца дальности и масштабная линейка",
-  "моделям — чище текстуры, матовые шины и ткань без лишнего блеска"
+  "Оптимизация по примеру frustum culling: персонажи и машины за кадром камеры и за туманом больше не рисуются (раньше модели персонажей рисовались всегда, даже за спиной)",
+  "во встроенном городе чанки стали мельче вдвое — отсечение срабатывает чаще",
+  "ближайших фонарей ночью выбираем одним проходом без сортировки всех ламп города"
  ],
  "shell": 1,
  "shells": {
@@ -754,8 +754,8 @@
   },
   {
    "path": "js/carfar.js",
-   "size": 6136,
-   "hash": "801f9aedc6f0acf7eec59082600a9504458cd19dd89dba3573dc1b6d6e63eaea"
+   "size": 7287,
+   "hash": "d477a6443066aca224d23167474cebecf625aae8122b53fe0b06b277cc66576a"
   },
   {
    "path": "js/carparts.js",
@@ -829,8 +829,8 @@
   },
   {
    "path": "js/entities.js",
-   "size": 39978,
-   "hash": "17500c5c2d150fe5c4687da2648baa0bba691bdd91949e0539e8c2f86ea888d4"
+   "size": 41403,
+   "hash": "f5ac1e5d24e633009052c81cb652bc4b05ce722cebfa6c06b4b0b9c28f3ce09c"
   },
   {
    "path": "js/errors.js",
@@ -889,8 +889,8 @@
   },
   {
    "path": "js/game.js",
-   "size": 30608,
-   "hash": "a6ed75a13f87981fedf9c7ac68150cbe5c9c01f6a699d4257f66c12a3ba5651e"
+   "size": 30693,
+   "hash": "7eddebc302affe9f456a24a0258ad1517b0d4587381e17ffaa2bbd97f87c08b5"
   },
   {
    "path": "js/gameplay.js",
@@ -1029,8 +1029,8 @@
   },
   {
    "path": "js/lean.js",
-   "size": 6178,
-   "hash": "f21f0586ef8a32ae22bc96ac13771324bda11e2396d5f71efc29a244cde974d7"
+   "size": 7588,
+   "hash": "583c68ec65ed9918f4e5eb02d8cc07dc1070e543a934b6ca84087397a9a050a2"
   },
   {
    "path": "js/lite.js",
@@ -1200,7 +1200,7 @@
   {
    "path": "js/state.js",
    "size": 1641,
-   "hash": "ca4a9c914f1a1c8109ae2fdbcd0b40ec968293bbb15faf78d47d422160dabc0b"
+   "hash": "440f6d8fc28ac10a5307abb6af5ae40c0358ea4e42b872bb03353d7f7ab36e58"
   },
   {
    "path": "js/storage.js",
@@ -1294,8 +1294,8 @@
   },
   {
    "path": "js/world.js",
-   "size": 92024,
-   "hash": "e165a14c9c2eacab47b729973edf00174009152ad78b55886d09bedca09e696b"
+   "size": 92788,
+   "hash": "d3aabf73e1a28fcd387f6d4d49757326bdf02f2b7acef4624fadb67dc78ad6ea"
   },
   {
    "path": "js/zones.js",

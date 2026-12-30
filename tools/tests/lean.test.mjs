@@ -7,7 +7,7 @@ const root = new URL('../../www/', import.meta.url), lib = new URL('lib/three.mo
 const T = await import(lib);
 const load = (f, cut = (s) => s) => import('data:text/javascript,' + encodeURIComponent(cut(fs.readFileSync(new URL('js/' + f, root), 'utf8')).replaceAll("'../lib/three.module.min.js'", `'${lib}'`)));
 const { Sharpness, carSamples, leanScene, shaderKind, warmShaders } = await load('lean.js');
-const { mergeParts, visibleParts } = await load('carfar.js', (s) => s.replace(/^import \{ (A|G|carKey) \} from .*$/gm, 'const $1 = {};'));
+const { mergeParts, visibleParts } = await load('carfar.js', (s) => s.replace(/^import \{ (A|G|carKey) \} from .*$/gm, 'const $1 = {};').replace(/^import \{ camFrame, sphereInView \} from .*$/m, 'const camFrame = () => ({}), sphereInView = () => true;'));
 
 test('спрятанное пересчитывается, когда появляется', () => {
   const S = leanScene(new T.Scene()), a = new T.Group(), b = new T.Group(), c = new T.Mesh(); S.add(a); a.add(b); b.add(c); c.matrixAutoUpdate = false; c.position.set(0, 1, 0); c.updateMatrix(); b.visible = false;

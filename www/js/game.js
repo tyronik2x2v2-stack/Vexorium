@@ -4,7 +4,7 @@ import { G, randi, clamp, lerp } from './state.js';
 import { World } from './world.js';
 import { Traffic } from './traffic.js';
 import { TaxiService } from './taxi.js';
-import { farCars } from './carfar.js';
+import { farCars, carCull } from './carfar.js';
 import { Pace, setPlain, tooSlow } from './lite.js';
 import { Sharpness, carSamples, leanScene, warmShaders } from './lean.js';
 import { gunPicSoon } from './gunpics.js';
@@ -394,7 +394,7 @@ export async function startGame({ profile, server, settings, net: authNet, saveP
     G.world.update(dt, pl.x, pl.z);
     // невостребованные машины без водителя (свои/рабочие) стоят на месте
     for (const v of G.vehicles) if (!v.driver && v.kind !== 'traffic' && v.kind !== 'remote' && !special(v) && v.awake() && !(FX.ready && FX.movers.has(v))) v.drive(dt, 0, 0, true);
-    idleCrafts(dt); G.trains?.update(dt); farCars();
+    idleCrafts(dt); G.trains?.update(dt); farCars(); carCull(); // далёкие и задние машины не рисуем
     // Освещение и небо меняются медленно — обновляем их 6 раз/сек вместо каждого кадра.
     skyUpdateT += dt;
     if (skyUpdateT >= 0.16) {

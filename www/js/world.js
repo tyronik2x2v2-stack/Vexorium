@@ -234,12 +234,12 @@ export class World {
 
   // геометрия группируется по материалу и по чанку карты (для отсечения по видимости)
   bucket(name, geo) {
-    const CH = (N * CELL) / 4;
+    const CH = (N * CELL) / 8; // чанки мельче (по ~156 м): отсечение по кадру срабатывает чаще, вершин за спиной считается меньше
     for (const g of Array.isArray(geo) ? geo : [geo]) {
       if (!g.boundingBox) g.computeBoundingBox();
       const b = g.boundingBox;
-      const ci = Math.max(0, Math.min(3, Math.floor(((b.min.x + b.max.x) / 2 + HALF) / CH)));
-      const cj = Math.max(0, Math.min(3, Math.floor(((b.min.z + b.max.z) / 2 + HALF) / CH)));
+      const ci = Math.max(0, Math.min(7, Math.floor(((b.min.x + b.max.x) / 2 + HALF) / CH)));
+      const cj = Math.max(0, Math.min(7, Math.floor(((b.min.z + b.max.z) / 2 + HALF) / CH)));
       const key = name + '@' + ci + ',' + cj;
       (this.buckets[key] || (this.buckets[key] = [])).push(g);
     }
@@ -1445,7 +1445,7 @@ export class World {
     const make = (name, list, matOverride) => {
       const parts = propParts(name);
       // разбивка по чанкам 6x6: работает отсечение по камере и по дальности
-      const CN = 6, CH = (2 * HALF + 520) / CN, groups = new Map();
+      const CN = 8, CH = (2 * HALF + 520) / CN, groups = new Map(); // чанки пропов мельче: сфера инстансов меньше — отсечение и тени дешевле
       for (const it of list) {
         const ci = Math.max(0, Math.min(CN - 1, Math.floor((it[0] + HALF + 260) / CH)));
         const cj = Math.max(0, Math.min(CN - 1, Math.floor((it[2] + HALF + 260) / CH)));
@@ -1555,10 +1555,15 @@ export class World {
     this.plT = (this.plT || 0) - dt;
     if (this.plT > 0) return;
     this.plT = 0.5;
-    const near = this.lamps
-      .map((l) => [l, (l[0] - px) ** 2 + (l[1] - pz) ** 2])
-      .sort((a, b) => a[1] - b[1]);
+    // ближайшие фонари одним проходом: сортировать все лампы города каждые полсекунды дорого и не нужно (источников света ≤6)
+    const nl = this.pointLights.length, near = [];
+    for (const l of this.lamps) {
+      const d = (l[0] - px) ** 2 + (l[1] - pz) ** 2;
+      if (near.length < nl) near.push([l, d]);
+      else { let wi = 0; for (let j = 1; j < nl; j++) if (near[j][1] > near[wi][1]) wi = j; if (d < near[wi][1]) near[wi] = [l, d]; }
+    }
     this.pointLights.forEach((pl, i) => {
+      if (!near[i]) return;
       const [x, z, ry] = near[i][0];
       // голова фонаря вынесена на 1.75 м над дорогой
       pl.position.set(x - Math.sin(ry) * 1.75, 6.8, z - Math.cos(ry) * 1.75);

@@ -17,8 +17,10 @@ import { FX } from './fx.js';
 import { dressCar } from './cartune.js';
 import { tuneK } from './tunes.js';
 import { tickFight } from './fight.js';
+import { camFrame, sphereInView } from './lean.js';
 
 let nextId = 1;
+const _cv = {}; // кадр камеры для отсечения персонажей за кадром (переиспользуется, без аллокаций)
 export const allocId = () => nextId++;
 
 // Пространственная сетка: физика проверяет машины только в соседних ячейках.
@@ -158,6 +160,14 @@ export class Ped {
     this.onceT = dur;
     this.onceDur = dur;
   }
+  // Виден ли персонаж камере: сфера вокруг тела в кадре и не дальше тумана. Меши персонажей не отсекаются сами (кости двигают вершины), поэтому прячем группу целиком.
+  shownAt(x, y, z, rad) {
+    const cam = G.camera; if (!cam) return true;
+    const dx = x - cam.position.x, dy = y - cam.position.y, dz = z - cam.position.z;
+    const far = (G.scene?.fog?.far || 400) + 30 + rad;
+    if (dx * dx + dy * dy + dz * dz > far * far) return false;
+    return sphereInView(camFrame(cam, _cv), x, y, z, rad);
+  }
   sync(dt) {
     // посадка, выход, водителя вытаскивают — движением управляет carentry.js
     if (this.act && this.kind !== 'player') { if (this.vehicle) this.act.finish(false); else if (this.act.update(dt)) return; }
@@ -182,7 +192,7 @@ export class Ped {
       // люди сидят в машине на своих местах, водитель держит руль
       if (canAnimate(this, v)) {
         const cam = G.camera.position;
-        if (this.kind === 'player' || (cam.x - v.x) ** 2 + (cam.z - v.z) ** 2 < 2500) seated(this, v, dt, this.vehicleSeat || 0);
+        if (this.kind === 'player' || (cam.x - v.x) ** 2 + (cam.z - v.z) ** 2 < 2500) { seated(this, v, dt, this.vehicleSeat || 0); if (this.kind !== 'player' && !this.shownAt(v.x, v.y + 1, v.z, 2.4)) this.group.visible = false; } // пассажир за кадром не рисуется
         else this.group.visible = false;
         if (!this.inCar) thingsInCar(this.h, v.spec?.kind !== 'bike');
         this.inCar = true;
@@ -196,6 +206,7 @@ export class Ped {
         this.group.rotation.set(0, v.ry, 0);
         this.group.rotation.z = lean;
         animateHuman(this.h, dt, this.t, 0, 'ride');
+        if (this.kind !== 'player' && !this.shownAt(v.x, v.y + 1, v.z, 2.2)) this.group.visible = false;
         return;
       }
       this.group.visible = false;
@@ -209,7 +220,8 @@ export class Ped {
     this.lean = (this.lean || 0) + (want - (this.lean || 0)) * Math.min(1, dt * 8);
     if (this.inCar) { this.inCar = false; thingsInCar(this.h, false); this.group.rotation.set(0, this.ry, 0); }
     this.group.rotation.z = this.lean;
-    this.group.visible = true;
+    // за кадром камеры и за туманом модель не рисуем: игрок виден всегда, остальные прячем целиком (меши у костей не отсекаются)
+    this.group.visible = this.kind === 'player' || this.shownAt(this.x, this.y + 0.9, this.z, 1.7);
     this.y = this.floorY ?? (G.world.gta ? G.world.settle(this, dt) : G.world.groundY(this.x, this.z)); // floorY — пол интерьера (interiors.js)
     this.group.position.set(this.x, this.y, this.z);
     this.group.rotation.y = this.ry;
