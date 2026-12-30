@@ -1,9 +1,9 @@
 // Пинг — время одного обмена с сервером по уже открытому соединению.
 // Самый первый запрос ещё ищет адрес, соединяется и договаривается о шифровании: это несколько обменов подряд, поэтому за пинг его принимать нельзя.
 let seq = 0;
-export const httpOf = (url) => url.replace(/^ws/, 'http').replace(/\/ws\/?$/, '');
-// адрес /status этого сервера
-export const statusOf = (url) => httpOf(url) + '/status';
+export const httpOf = (url) => url.replace(/^ws/, 'http').replace(/\/wsru\/?$/, '').replace(/\/ws\/?$/, '');
+// адрес /status именно этого мира: /wsru — «Русская зима» на том же хосте
+export const statusOf = (url) => httpOf(url) + (/\/wsru\/?(?:\?|$)/.test(url) ? '/statusru' : '/status');
 export async function pingOnce(http, wait = 4000) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), wait), t0 = performance.now();
   try {

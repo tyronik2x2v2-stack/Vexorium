@@ -52,10 +52,12 @@ const TOKEN_TTL = 180 * 864e5;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
 
 const _mainDb = await openStore();
-const db = dbProxy(() => curW().db); // стор основного мира
-// ---------- основной мир (/ws) ----------
+const _ruDb = await openStore({ ns: 'ru2' }); // «Русская зима»: тот же процесс и база, но всё с чистого листа
+const db = dbProxy(() => curW().db); // стор текущего мира (см. WORLDS ниже)
+// ---------- два мира в одном процессе: основной (/ws) и «Русская зима» (/wsru), всё изолировано ----------
 const WORLDS = {
   MAIN: { id: 'main', db: _mainDb, players: new Map(), houses: {}, st: {} },
+  RU: { id: 'ru', db: _ruDb, players: new Map(), houses: {}, st: {} },
 };
 for (const w of Object.values(WORLDS)) {
   w.houses = (await w.db.getKV('houses')) || {};
@@ -440,10 +442,11 @@ const server = http.createServer(async (req, res) => {
     } catch (e) { console.error('[account api]', e); result = { status: 500, body: { ok: false, message: 'Временная ошибка сервера. Попробуйте позже.' } }; }
     res.writeHead(result.status, headers); res.end(JSON.stringify(result.body)); return;
   }
-  if (url.pathname === '/status') {
-    const w = WORLDS.MAIN;
+  if (url.pathname === '/status' || url.pathname === '/statusru') {
+    const ru = url.pathname === '/statusru';
+    const w = ru ? WORLDS.RU : WORLDS.MAIN;
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'timing-allow-origin': '*', 'cache-control': 'no-store' }); // timing: лаунчер видит точное время ответа
-    res.end(JSON.stringify({ name: NAME, online: w.players.size, max: MAX, accounts: true }));
+    res.end(JSON.stringify({ name: ru ? 'Vexorium · Русская зима' : NAME, online: w.players.size, max: MAX, accounts: true, ru: ru ? 1 : 0 }));
     return;
   }
   if (url.pathname.startsWith('/gtapack/')) { await sendPack(url.pathname.slice(9), req, res); return; }
@@ -485,8 +488,8 @@ const pub = (p) => ({ id: p.id, name: p.name, skin: p.skin, x: p.x, z: p.z, f: p
 
 wss.on('connection', (ws, req) => {
   const pathname = (() => { try { return new URL(req.url || '/ws', 'http://x').pathname; } catch { return '/ws'; } })();
-  if (pathname !== '/ws') { ws.close(); return; }
-  const w = WORLDS.MAIN;
+  if (pathname !== '/ws' && pathname !== '/wsru') { ws.close(); return; }
+  const w = pathname === '/wsru' ? WORLDS.RU : WORLDS.MAIN;
   // без этого обработчика ошибка одного соединения роняет весь сервер
   ws.on('error', (e) => console.warn('ws', e.message));
   let p = null;
@@ -582,7 +585,7 @@ async function auth(ws, m, ip, tries) {
   players.set(id, p);
   acc.lastIp = ip; acc.lastSeen = Date.now();
   db.putAccount(own, acc);
-  send(p, { t: 'welcome', id, token, don: stateOf(acc), city: cityState(), bk: bankState(acc), ny: holidayState(acc), nb: startState(acc), fun: funState(acc), fr: friendsState(acc), mt: mentorState(p), things: { drops: dropsNow(), back }, news, vox: 1, room: Math.floor(Math.min(ROOM, (acc.room ?? ROOM) + 6000 * Math.max(0, Date.now() - (acc.roomAt || Date.now())) / 60000)), profile: pr, admin: acc.admin || 0, leader: acc.leader || null, houses, name: NAME, players: [...players.values()].filter((q) => q !== p).map(pub) });
+  send(p, { t: 'welcome', id, token, ru: W.id === 'ru' ? 1 : 0, don: stateOf(acc), city: cityState(), bk: bankState(acc), ny: holidayState(acc), nb: startState(acc), fun: funState(acc), fr: friendsState(acc), mt: mentorState(p), things: { drops: dropsNow(), back }, news, vox: 1, room: Math.floor(Math.min(ROOM, (acc.room ?? ROOM) + 6000 * Math.max(0, Date.now() - (acc.roomAt || Date.now())) / 60000)), profile: pr, admin: acc.admin || 0, leader: acc.leader || null, houses, name: NAME, players: [...players.values()].filter((q) => q !== p).map(pub) });
   broadcast({ t: 'join', p: pub(p) }, id);
   terrWelcome(p); // территории банд
   if (acc.admin) toAdmins(`[A] Администратор ${acc.name} (${acc.admin} lvl) зашёл на сервер`, '#ffa8a8');

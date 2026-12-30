@@ -7,13 +7,13 @@ const { packs } = JSON.parse(fs.readFileSync(new URL('www/assets/private.json', 
 const ios = JSON.parse(fs.readFileSync(new URL('tools/ios/mapurls.json', root), 'utf8'));
 
 test('открытый список: карта, машины и жители GTA SA качаются без кода', () => {
-  assert.deepEqual(packs.map((p) => p.dir), ['gtasa', 'gtasa', 'gtasa', 'gtasa', 'gta', 'gta']);
+  assert.deepEqual(packs.map((p) => p.dir), ['gtasa', 'gtasa', 'gtasa', 'gtasa', 'gta', 'gta', 'gtaru', 'gtaru']);
   assert.equal(new Set(packs.map((p) => p.id)).size, packs.length);
   for (const p of packs) {
     assert.match(p.id, /^[a-z0-9]{1,24}$/);
     assert.match(p.url, /^https:\/\//);
     assert.match(p.sha, /^[0-9a-f]{64}$/);
-    assert.match(p.list, /^[0-9a-f]{64}$/);
+    if (p.dir !== 'gtaru') assert.match(p.list, /^[0-9a-f]{64}$/); // у русской карты списка файлов нет — паки целые, список внутри
     assert.ok(Number.isSafeInteger(p.size) && p.size > 0);
   }
 });
