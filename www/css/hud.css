@@ -324,8 +324,9 @@
 /* переходы: телефон — страницы едут в сторону, закрытие уезжает вниз; экраны лаунчера — мягкий вход */
 @keyframes phFwd { from { opacity: .3; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 @keyframes phBackK { from { opacity: .3; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
-.phone-screen.ph-fwd { animation: phFwd .24s cubic-bezier(.2,.7,.3,1); }
-.phone-screen.ph-back { animation: phBackK .24s cubic-bezier(.2,.7,.3,1); }
+.phone-screen { width: auto; height: auto; } /* страховка: экран телефона никогда не наследует размеры кнопки .ph-back */
+.phone-screen.ph-go-fwd { animation: phFwd .24s cubic-bezier(.2,.7,.3,1); }
+.phone-screen.ph-go-back { animation: phBackK .24s cubic-bezier(.2,.7,.3,1); }
 @keyframes phOut { to { transform: translateY(36px); opacity: 0; } }
 .phone-body.closing { animation: phOut .18s ease-in forwards; }
 @keyframes appIn { from { opacity: 0; transform: translateY(8px) scale(.92); } }
@@ -333,7 +334,9 @@
 @keyframes scrIn { from { opacity: 0; transform: translateY(10px); } }
 #boot:not(.hidden), #menu:not(.hidden), #auth:not(.hidden) { animation: scrIn .3s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .phone-screen.ph-fwd, .phone-screen.ph-back, .phone-body.closing, .apps .app, #boot:not(.hidden), #menu:not(.hidden), #auth:not(.hidden) { animation: none !important; }
+  .phone-screen.ph-go-fwd, .phone-screen.ph-go-back, .phone-body.closing, .apps .app, #boot:not(.hidden), #menu:not(.hidden), #auth:not(.hidden) { animation: none !important; }
   .btn:active, .icon-btn:active, .srv:active, .pbtn:active, .ph-back:active, .ph-tab:active, .ph-row.click:active, .app:active i, .tb:active { transform: none; }
   .btn, .icon-btn, .srv, .pbtn, .ph-tab, .ci-chip, .ci-send, .ci-ico, .ph-back, .play-btn, .tb, .app i, .ph-row.click { transition: none; }
 }
+/* карточки слева поверх ленты чата: текст чата не просвечивает сквозь навигатор и карточку игрока */
+#mm-nav, #hud-bl { z-index: 6; }
