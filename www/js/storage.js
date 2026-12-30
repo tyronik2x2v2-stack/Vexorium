@@ -145,6 +145,11 @@ export function saveProfile(server, profile) {
   localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(acc));
 }
 
+// сохранённый снимок профиля аккаунта (для карточки «Мой профиль» в главном меню)
+export function accountProfile(server, name) {
+  try { return loadAccounts()[server + ':' + String(name).toLowerCase()]?.profile || null; } catch { return null; }
+}
+
 export function lastAccount() {
   try { return JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch { return null; }
 }

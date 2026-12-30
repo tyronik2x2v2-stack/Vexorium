@@ -1,7 +1,7 @@
 // Лаунчер: проверка и загрузка обновлений, выбор сервера, вход/регистрация, запуск игры.
 import * as THREE from '../lib/three.module.min.js';
 import { VERSION, G } from './state.js';
-import { loadSettings, saveSettings, registerAccount, loginAccount, loginLocal, newProfile, saveProfile, lastAccount, getRemember, setRemember, forgetRemember } from './storage.js';
+import { loadSettings, saveSettings, registerAccount, loginAccount, loginLocal, newProfile, saveProfile, lastAccount, getRemember, setRemember, forgetRemember, accountProfile } from './storage.js';
 import { $, toast } from './ui.js';
 import { initAudio, sfx, menuMusic } from './audio.js';
 import { openSettings } from './settings.js';
@@ -126,7 +126,6 @@ async function checkUpdates(manual = false) {
     await sleep(700);
     return installed || VERSION;
   }
-  if (remote.notes?.length) localStorage.setItem('crp_notes', JSON.stringify(remote.notes));
   // в нативной оболочке (app://) Cache API недоступен — файлы и так внутри приложения
   const hasCache = 'caches' in window && 'serviceWorker' in navigator && location.protocol.startsWith('http') && !window.vxPC && !window.vxPatch;
   const cacheName = CACHE_PREFIX + remote.version;
@@ -191,7 +190,6 @@ async function checkUpdates(manual = false) {
   const wasInstalled = !!installed;
   localStorage.setItem(INSTALLED_KEY, remote.version);
   localStorage.setItem('crp_hashes', JSON.stringify(Object.fromEntries(remote.files.map((f) => [f.path, f.hash]))));
-  localStorage.setItem('crp_notes', JSON.stringify(remote.notes || []));
   if (wasInstalled && installed !== remote.version) {
     status.textContent = 'Обновление установлено. Перезапуск...';
     await sleep(900);
@@ -395,20 +393,20 @@ function addServer() {
   buildServers();
 }
 
-function renderNews() {
-  let notes = [];
-  try { notes = JSON.parse(localStorage.getItem('crp_notes') || '[]'); } catch {}
-  if (!notes.length) notes = ['Первый релиз мобильной RP-игры'];
-  const ver = localStorage.getItem(INSTALLED_KEY) || VERSION;
-  $('news-card').innerHTML = `<div class="news-head"><h3>Что нового</h3><span class="ver">v${ver}</span><button class="news-x" aria-label="Закрыть">✕</button></div><ul class="news-list">${notes.map(() => '<li></li>').join('')}</ul>
-    <div class="news-tip"><b>Совет:</b> начните с мэрии — получите пособие, устройтесь носильщиком на вокзале, сдайте на права и купите первую машину.</div>`;
-  $('news-card').querySelectorAll('li').forEach((li, i) => (li.textContent = notes[i]));
-  $('news-card').querySelector('.news-x').onclick = () => { sfx.click(); toggleNews(false); };
-}
-
-function toggleNews(on) {
-  $('menu').classList.toggle('news-open', on);
-  $('news-card').scrollTop = 0;
+// Карточка «Мой профиль» в главном меню (вместо бывшей «Что нового»): аватар, имя
+// и снимок профиля с прошлого входа — уровень и наличные из сохранённого профиля аккаунта.
+function renderProfile() {
+  const av = $('prof-av'), nm = $('prof-name'), sb = $('prof-sub');
+  if (!av) return;
+  const last = session;
+  av.textContent = last ? last.name.split('_').map((p) => p[0] || '').join('').slice(0, 2).toUpperCase() : '?';
+  nm.textContent = last ? last.name : 'Мой профиль';
+  let sub = last ? 'Вход выполнен ✓' : 'Войдите в аккаунт';
+  if (last) {
+    const acc = accountProfile(last.server, last.name);
+    if (acc) sub = `Уровень ${acc.level || 1} · Наличные $${(acc.cash || 0).toLocaleString('ru-RU')}`;
+  }
+  sb.textContent = sub;
 }
 
 function renderAcc() {
@@ -428,6 +426,7 @@ function renderAcc() {
     b.onclick = (e) => { e.stopPropagation(); sfx.click(); forgetRemember(); setSession(null); openAuth(); toast('Вы вышли из аккаунта на этом устройстве'); };
     el.appendChild(b);
   }
+  renderProfile();
 }
 
 // ================= ВХОД / РЕГИСТРАЦИЯ =================
@@ -806,7 +805,6 @@ async function boot() {
   document.addEventListener('keydown', initAudio, { once: true });
   registerSW();
   checkUpdates().then((ver) => { $('menu-ver').textContent = 'Версия ' + ver; }).catch(() => {}); // экран входа не ждёт проверку обновлений
-  renderNews();
   booted();
   if (!peekLost()) offerNotificationPermission(); // игрока выкинуло из игры: сначала возвращаем связь, не отвлекаем
   menuMusic(true);
@@ -834,13 +832,12 @@ async function boot() {
   setInterval(() => { if ($('menu').classList.contains('active')) { pollUpdate(); updCheck(); } }, 300000);
   $('btn-add-srv').onclick = (e) => { e.preventDefault(); sfx.click(); addServer(); };
 
-  $('btn-play').onclick = () => { initAudio(); if (!canPlay()) { runUpdate(); return; } sfx.click(); toggleNews(false); play(); };
+  $('btn-play').onclick = () => { initAudio(); if (!canPlay()) { runUpdate(); return; } sfx.click(); play(); };
   $('btn-settings').onclick = () => { sfx.click(); openSettings(settings, () => buildServers(), { allowWipe: true }); };
   $('btn-about').onclick = (e) => { e.preventDefault(); sfx.click(); $('about-modal').classList.remove('hidden'); };
   $('about-close').onclick = () => $('about-modal').classList.add('hidden');
   $('about-modal').onclick = (e) => { if (e.target === $('about-modal')) $('about-modal').classList.add('hidden'); };
-  $('btn-news').onclick = () => { sfx.click(); toggleNews(!$('menu').classList.contains('news-open')); };
-  $('news-backdrop').onclick = () => toggleNews(false);
+  $('prof-open').onclick = () => { sfx.click(); if (!session) { openAuth(); return; } toast('Профиль игрока — в игре: меню паузы → «Мой профиль»'); };
   $('btn-check-upd').onclick = (e) => { e.preventDefault(); sfx.click(); runChecks(); };
   $('btn-install').onclick = (e) => {
     e.preventDefault();

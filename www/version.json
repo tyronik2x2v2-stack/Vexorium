@@ -1,11 +1,11 @@
 {
- "version": "4.85.1",
+ "version": "4.86.0",
  "date": "2026-12-30",
  "notes": [
-  "Исправлена карта «Русская зима»: спавн, мэрия и все точки теперь на настоящей карте России (~1.2 км), а не прилипают к случайным углам",
-  "Миникарта русской карты больше не чёрная: подложка строится по геометрии и дорогам города",
-  "Тюрьма и арена убраны со спавна — решётки больше не стоят на точке появления",
-  "Районы на русской карте больше не называются именами из Сан-Андреаса"
+  "Убрана карточка «Что нового» из главного меню",
+  "В главном меню — карточка «Мой профиль» с уровнем и наличными, а в меню паузы — кнопка «Мой профиль», открывающая профиль игрока",
+  "Меню настроек стало красивее: секции с иконками, карточки строк, новые переключатели и ползунки",
+  "Сервер «Русская зима» теперь на самой первой карте города (встроенной) вместо скачанной карты России — паки качать не нужно"
  ],
  "shell": 1,
  "shells": {
@@ -15,8 +15,8 @@
  "files": [
   {
    "path": "index.html",
-   "size": 43754,
-   "hash": "29ef599e8da38e5583c1cf64f7dddb74a9fa0c11e524a8dc93d2c524e77a4943"
+   "size": 44136,
+   "hash": "c389a3dc7e7d373a2dbd680b6079a2bd9d9df854d4a83b59cde601fe99dbab88"
   },
   {
    "path": "account-email.html",
@@ -110,8 +110,8 @@
   },
   {
    "path": "assets/private.json",
-   "size": 2841,
-   "hash": "35df56bce83dc44a6c8f6845ace39eab434c856e9ba69efe2a3de7769234cb51"
+   "size": 2311,
+   "hash": "26051980773a8df5970c60c3abdb2521030e590d5ae30b85a6c13f7e7ab855b5"
   },
   {
    "path": "assets/rig.glb",
@@ -605,8 +605,8 @@
   },
   {
    "path": "css/style.css",
-   "size": 116542,
-   "hash": "f6bf92c0459e528a545067572b12659badd5b9a943da936fe3824a7be3ed1829"
+   "size": 116498,
+   "hash": "ca8f656545440874183a80ad6704e3a219f3bdd59c4301528162c7667e460fac"
   },
   {
    "path": "fonts/russo-one-cyrillic-400-normal.woff2",
@@ -890,8 +890,8 @@
   },
   {
    "path": "js/game.js",
-   "size": 31474,
-   "hash": "87eaca43e8a54c27cbc61767da7516f0de17c63116a48bad5ea15ed2ed678cbf"
+   "size": 30948,
+   "hash": "335e5a69579bac43cbeacc006585baded0c73d5c58d60d1f9b9a74c4f18b8c67"
   },
   {
    "path": "js/gameplay.js",
@@ -910,13 +910,8 @@
   },
   {
    "path": "js/gtafiles.js",
-   "size": 10655,
-   "hash": "76902d815e5dbbd2b333fc4a4689cee353383f174665474ba2222b5637e852f3"
-  },
-  {
-   "path": "js/gtaru-places.js",
-   "size": 5672,
-   "hash": "a5538aa45486a5871c2c1efb82ab48cb9b86a0f9d362f450d12f16a12d077791"
+   "size": 10606,
+   "hash": "1700f6fd9f71c46a6eb03ffabe8ceeda817b8654d13b564d57528261eba6c077"
   },
   {
    "path": "js/gtasa-col.js",
@@ -945,8 +940,8 @@
   },
   {
    "path": "js/gtasa-world.js",
-   "size": 26541,
-   "hash": "d5c5c05cf8fcfbfc9fc790ec387fc50e4cdb397446a55d4c1040c23adeb8abc7"
+   "size": 25572,
+   "hash": "f0fa6af43e46db5b02636d45e4902d0233efbe48b91daa2ddb6b156b1a197bb8"
   },
   {
    "path": "js/gtasky.js",
@@ -1045,8 +1040,8 @@
   },
   {
    "path": "js/main.js",
-   "size": 53814,
-   "hash": "b29cb8a1edb0d30b19fef6735bcef01a8356e34e06fee6ea98d7bde4a7772ef4"
+   "size": 53540,
+   "hash": "347cf6c54432a0acfd0fce461ce44b92efe1608be4acfad8f3e9d6f34d6beb61"
   },
   {
    "path": "js/map.js",
@@ -1105,8 +1100,8 @@
   },
   {
    "path": "js/pause.js",
-   "size": 4026,
-   "hash": "acdc459b333d9e112061cb9930be9880a017d129b2061641cc2db402bf649200"
+   "size": 4181,
+   "hash": "6c9f0f1e1bef4e29580bc799b654b3cf62bf6999b71447cb4a973955917e0c43"
   },
   {
    "path": "js/phone.js",
@@ -1195,8 +1190,8 @@
   },
   {
    "path": "js/settings.js",
-   "size": 10159,
-   "hash": "5018e260b3f49b3a611bc31035d9a2dcea42e589090d48b95723197b9309c9b0"
+   "size": 10759,
+   "hash": "243597604878cfb9d4a06533a69cd8c54f26c1cfa8ead01bacdd3f553ad57d37"
   },
   {
    "path": "js/showroom.js",
@@ -1206,12 +1201,12 @@
   {
    "path": "js/state.js",
    "size": 1641,
-   "hash": "cfaf71b9c28fc6340c5da649f639dd491735349548a1068a1b8013df9d178424"
+   "hash": "82e879bfce8bad77e355db19810f6b0ab705ad06d10ce388b46a32f0f9f7dba5"
   },
   {
    "path": "js/storage.js",
-   "size": 7140,
-   "hash": "1d4cf53e05e10354ab407e1c95efb4d6bdf1130278646a5cb0703b806f6732d7"
+   "size": 7456,
+   "hash": "ec87986f2e3548088dc2d6dfbf7755fa4da583e3fc5612137d43d25ab244ae1e"
   },
   {
    "path": "js/store.js",

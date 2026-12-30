@@ -7,6 +7,9 @@ import { openLayoutEditor } from './layout.js';
 import { season } from './winter.js';
 import { syncAppIcon } from './appicon.js';
 
+// иконки секций настроек (заголовки групп)
+const GROUP_ICONS = { 'Графика': '🎨', 'Звук': '🔊', 'Управление': '🎮', 'Интерфейс': '💬', 'Сеть': '🌐', 'Аккаунт и почта': '👤' };
+
 const FIELDS = [
   ['g', 'Графика'],
   ['graphics', 'Качество графики', 'select', [['low', 'Низкое (слабые телефоны)'], ['medium', 'Среднее'], ['high', 'Высокое']]],
@@ -41,7 +44,10 @@ const FIELDS = [
 function addAccountEmailSettings(body, net) {
   const group = document.createElement('div');
   group.className = 'set-group';
-  group.textContent = 'Аккаунт и почта';
+  const gic = document.createElement('span');
+  gic.className = 'set-group-ic';
+  gic.textContent = GROUP_ICONS['Аккаунт и почта'];
+  group.append(gic, document.createTextNode('Аккаунт и почта'));
   body.appendChild(group);
   const note = document.createElement('div');
   note.style.cssText = 'color:#aeb0bb;font-size:12px;line-height:1.5;margin:0 0 8px';
@@ -91,7 +97,10 @@ export function openSettings(settings, onChange, opts = {}) {
     if (f[0] === 'g') {
       const g = document.createElement('div');
       g.className = 'set-group';
-      g.textContent = f[1];
+      const ic = document.createElement('span');
+      ic.className = 'set-group-ic';
+      ic.textContent = GROUP_ICONS[f[1]] || '•';
+      g.append(ic, document.createTextNode(f[1]));
       body.appendChild(g);
       continue;
     }

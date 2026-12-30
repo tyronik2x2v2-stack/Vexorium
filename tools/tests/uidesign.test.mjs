@@ -17,9 +17,9 @@ test('кнопка взаимодействия: иконка, подпись и
 });
 
 test('меню паузы: все пункты с иконками-плашками и подписями', () => {
-  for (const p of ['resume', 'donate', 'phone', 'map', 'daily', 'settings', 'layout', 'help', 'lobby', 'quit'])
+  for (const p of ['resume', 'donate', 'phone', 'profile', 'map', 'daily', 'settings', 'layout', 'help', 'lobby', 'quit'])
     assert.ok(html.includes(`data-p="${p}"`), `пункт ${p} на месте`);
-  assert.equal((html.match(/class="pbtn-ic"/g) || []).length, 10, 'у каждой кнопки своя иконка-плашка');
-  assert.equal((html.match(/class="pbtn-t"/g) || []).length, 10, 'у каждой кнопки заголовок с подписью');
+  assert.equal((html.match(/class="pbtn-ic"/g) || []).length, 11, 'у каждой кнопки своя иконка-плашка');
+  assert.equal((html.match(/class="pbtn-t"/g) || []).length, 11, 'у каждой кнопки заголовок с подписью');
   assert.ok(css.includes('.pause-card') && css.includes('#menu .servers'), 'панели меню и паузы описаны');
 });
