@@ -216,7 +216,20 @@ const rails = [0, 1, 2, 3].map((i) => { const f = `data/paths/tracks${i ? i + 1 
 // ---------- радар 12×12 → один PNG ----------
 {
   const S = 128, D = S * 12, im = Buffer.alloc((D * 3 + 1) * D);
-  for (let i = 0; i < 144; i++) { const b = img.get(`radar${String(i).padStart(2, '0')}.txd`); if (!b) continue; const t = parseTxd(b)[0], px = decodeTex(t), ox = i % 12 * S, oy = (i / 12 | 0) * S; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const s = ((y * t.h / S | 0) * t.w + (x * t.w / S | 0)) * 4, d = (oy + y) * (D * 3 + 1) + 1 + (ox + x) * 3; im[d] = px[s]; im[d + 1] = px[s + 1]; im[d + 2] = px[s + 2]; } }
+  let haveRadar = false;
+  for (let i = 0; i < 144; i++) { const b = img.get(`radar${String(i).padStart(2, '0')}.txd`); if (!b) continue; haveRadar = true; const t = parseTxd(b)[0], px = decodeTex(t), ox = i % 12 * S, oy = (i / 12 | 0) * S; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const s = ((y * t.h / S | 0) * t.w + (x * t.w / S | 0)) * 4, d = (oy + y) * (D * 3 + 1) + 1 + (ox + x) * 3; im[d] = px[s]; im[d + 1] = px[s + 1]; im[d + 2] = px[s + 2]; } }
+  if (!haveRadar) {
+    // У мод-карты своих radar*.txd нет (у «Русской зимы» их нет в modfiles.img): синтезируем
+    // подложку миникарты из границ ячеек и графа дорог. Клиент растягивает PNG на 6000 м с центром в (0,0).
+    const px = D / 6000, at = (x, y) => y * (D * 3 + 1) + 1 + x * 3;
+    const rect = (x0, z0, x1, z1, [r, g, b]) => { const X0 = Math.max(0, Math.min(D, (x0 + 3000) * px | 0)), X1 = Math.max(0, Math.min(D, (x1 + 3000) * px | 0)), Z0 = Math.max(0, Math.min(D, (z0 + 3000) * px | 0)), Z1 = Math.max(0, Math.min(D, (z1 + 3000) * px | 0)); for (let y = Z0; y < Z1; y++) for (let x = X0; x < X1; x++) { const d = at(x, y); im[d] = r; im[d + 1] = g; im[d + 2] = b; } };
+    rect(-3000, -3000, 3000, 3000, [85, 113, 155]); // вода вокруг
+    for (const layer of ['hd', 'lod']) for (const b of Object.values(cells[layer] || {})) rect(b[0], b[2], b[3], b[5], [116, 130, 102]); // суша по ячейкам
+    const stamp = (cx, cy, rad, [r, g, b]) => { const rr = Math.max(1, rad); for (let y = Math.floor(cy - rr); y <= cy + rr; y++) { if (y < 0 || y >= D) continue; for (let x = Math.floor(cx - rr); x <= cx + rr; x++) { if (x < 0 || x >= D || (x - cx) ** 2 + (y - cy) ** 2 > rr * rr) continue; const d = at(x, y); im[d] = r; im[d + 1] = g; im[d + 2] = b; } } };
+    const road = (pass) => { for (let i = 0; i < N.length; i++) { if (!(N[i][4] & 1)) continue; for (let q = link.s[i]; q < link.s[i + 1]; q++) { const j = link.to[q]; if (j <= i || !(N[j][4] & 1)) continue; const L = link.lane[q], w = (Math.max(1, (L & 7) + (L >> 3)) * 4.6 + ((L >> 3) && (L & 7) ? N[i][3] : 0) + 1) * px; const ax = (N[i][0] + 3000) * px, az = (N[i][2] + 3000) * px, bx = (N[j][0] + 3000) * px, bz = (N[j][2] + 3000) * px, len = Math.hypot(bx - ax, bz - az), rad = pass ? Math.max(.6, w * .18) : Math.max(1, w / 2); for (let t = 0; t <= len; t += 1.5) stamp(ax + (bx - ax) * t / len, az + (bz - az) * t / len, rad, pass ? [196, 204, 214] : [58, 64, 74]); } } };
+    road(0); road(1);
+    log('радар синтезирован из геометрии (radar*.txd нет)');
+  }
   const ch = (t, d) => { const l = Buffer.alloc(4), c = Buffer.alloc(4), q = Buffer.concat([Buffer.from(t), d]); l.writeUInt32BE(d.length); c.writeUInt32BE(zlib.crc32(q)); return Buffer.concat([l, q, c]); }, ih = Buffer.alloc(13); ih.writeUInt32BE(D, 0); ih.writeUInt32BE(D, 4); ih[8] = 8; ih[9] = 2;
   fs.writeFileSync(path.join(output, 'radar.png'), Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch('IHDR', ih), ch('IDAT', zlib.deflateSync(im, { level: 9 })), ch('IEND', Buffer.alloc(0))]));
 }

@@ -6,7 +6,7 @@ name: RU map convert (one-off)
 on:
   push:
     branches: [arena/ed3d8c38-vexorium]
-    paths: ['tools/rumap/**', '.github/workflows/ru-map-fetch.yml', 'tools/gtasa/build-package.mjs']
+    paths: ['tools/rumap/convert-trigger.txt', '.github/workflows/ru-map-fetch.yml']
 permissions:
   contents: write
 jobs:

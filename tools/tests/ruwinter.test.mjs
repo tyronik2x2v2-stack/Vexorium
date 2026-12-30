@@ -71,5 +71,18 @@ test('сервер и клиент: мир /wsru, статус ru, вечная 
   const net = read('../../www/js/net.js');
   assert.ok(net.includes('G.ruWorld = !!message.ru'), 'клиент узнаёт мир из welcome');
   const world = read('../../www/js/gtasa-world.js');
-  assert.ok(world.includes("ruPlaces(cx, cz, snap)"), 'мир ставит точки gtaru-places по дорогам');
+  assert.ok(world.includes("ruPlaces((x0 + x1) / 2, (z0 + z1) / 2, snap, (x1 - x0) / 2, (z1 - z0) / 2)"), 'мир ставит точки gtaru-places по дорогам, центр и размер — по bbox карты');
+});
+
+test('карта мода маленькая (~1.2 км): цели масштабируются внутрь, мэрия не на спавне', () => {
+  const targets = [];
+  const snap = (x, z) => { targets.push([x, z]); return { x, y: 10, z }; };
+  // реальные полу-размеры карты из паков 4.85: x[-109..1043] z[-51..1141]
+  const P = ruPlaces(467, 545, snap, 576, 596);
+  for (const [x, z] of targets) assert.ok(Math.abs(x - 467) <= 576 && Math.abs(z - 545) <= 596, `цель внутри карты ${x},${z}`);
+  const hall = P.pois.find((p) => p.type === 'cityhall');
+  assert.ok(Math.hypot(hall.x - P.spawn.x, hall.z - P.spawn.z) > 30, 'мэрия заметно дальше спавна (подсказка «Войти» не висит на старте)');
+  // без полу-размеров — старое поведение под большую карту
+  const P2 = ruPlaces(0, 0, (x, z) => ({ x, y: 0, z }));
+  assert.ok(Math.abs(P2.pois.find((p) => p.type === 'miner').x) > 1500, 'по умолчанию смещения не режутся');
 });
