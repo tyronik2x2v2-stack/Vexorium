@@ -1,12 +1,10 @@
 {
- "version": "4.83.1",
+ "version": "4.84.0",
  "date": "2026-12-30",
  "notes": [
-  "на телефонах убраны карточка игрока и водяной знак",
-  "чат и ввод зажаты между миникартой и правым HUD",
-  "верхняя кнопка камеры скрыта в ландшафте",
-  "пустая броня не занимает место",
-  "сохранённые кнопки в редакторе раскладки ограничены по размеру на маленьком экране"
+  "Зимняя карта и снег: колеи и слякоть на дорогах, искры снега, лёд на воде, сугробы у фонарей, мягкий свет фонарей и порывы снега",
+  "на картах разметка дорог, кольца дальности и масштабная линейка",
+  "моделям — чище текстуры, матовые шины и ткань без лишнего блеска"
  ],
  "shell": 1,
  "shells": {
@@ -721,8 +719,8 @@
   },
   {
    "path": "js/assets.js",
-   "size": 31251,
-   "hash": "2365df039014327002470173d26ceed78872e1d62f5fae569f3c5424e6611753"
+   "size": 31894,
+   "hash": "7d2b908e1b54cd54c9de0898a53e766f61a7412092b27b75b61b7e8d851ea0f5"
   },
   {
    "path": "js/audio.js",
@@ -921,8 +919,8 @@
   },
   {
    "path": "js/gtasa-map.js",
-   "size": 27860,
-   "hash": "57cb2b195279558b2f5e4fa4b8e85e29b2eff94ae8534565146f075bcfbb6353"
+   "size": 28318,
+   "hash": "358072b6dddf46c317931d4d2f475e8ef4128961c2d3805ce4859b89169480a8"
   },
   {
    "path": "js/gtasa-names.js",
@@ -946,8 +944,8 @@
   },
   {
    "path": "js/gtasky.js",
-   "size": 14644,
-   "hash": "fb280177e70ffe4121e2473267c9c0d21af389a82180af62f7eb50c631956f61"
+   "size": 14852,
+   "hash": "f9e5020673a6e4a4c0d3d9a29cc05c0b95aa0e2f3421adc16644b9a8a90ff3f2"
   },
   {
    "path": "js/gtasound.js",
@@ -1046,8 +1044,8 @@
   },
   {
    "path": "js/map.js",
-   "size": 43596,
-   "hash": "aad2c46c3f8f88ab2a923435bbb81f8662fd7b0259f577c9edc162488e6abf7e"
+   "size": 45974,
+   "hash": "8526800eeca08dad3adfa8ad77df8694d46f024d65a7a6b08e73601ae3527e41"
   },
   {
    "path": "js/market.js",
@@ -1081,8 +1079,8 @@
   },
   {
    "path": "js/newyear.js",
-   "size": 22933,
-   "hash": "8331771333042f621fdc2fcf285fb3923b8c2c68eb49aa7aca35e775eafe0b79"
+   "size": 24143,
+   "hash": "74eb0fcaad6f6d6ffdab42071d83fbd3f374f540d73fab7a79cca95fd704cf30"
   },
   {
    "path": "js/notifications.js",
@@ -1202,7 +1200,7 @@
   {
    "path": "js/state.js",
    "size": 1641,
-   "hash": "23643dc2a5d0479604c66004141d2f93e4d0bfe5fb8f33a692bc93f0db71c018"
+   "hash": "ca4a9c914f1a1c8109ae2fdbcd0b40ec968293bbb15faf78d47d422160dabc0b"
   },
   {
    "path": "js/storage.js",
@@ -1291,8 +1289,8 @@
   },
   {
    "path": "js/winter.js",
-   "size": 5709,
-   "hash": "31e2514461095cc00d3a14122d86900ee39050adf4f5d456a4654c48fdcf90ba"
+   "size": 7092,
+   "hash": "8ee38dd2ad114beb2fea68654576135dfc852fb729659aa99d498adba103cf67"
   },
   {
    "path": "js/world.js",
