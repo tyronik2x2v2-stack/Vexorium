@@ -29,7 +29,7 @@ test('паки русской карты: rumap1/rumap2 в релизе rumap-pa
   const { packs } = JSON.parse(read('../../www/assets/private.json'));
   const ru = packs.filter((p) => p.dir === 'gtaru');
   assert.deepEqual(ru.map((p) => p.id), ['rumap1', 'rumap2']);
-  assert.equal(ru[0].size, 21637723); assert.equal(ru[1].size, 32144385);
+  assert.equal(ru[0].size, 21632691); assert.equal(ru[1].size, 32144385);
   for (const p of ru) {
     assert.ok(p.url.includes('/releases/download/rumap-packs/' + p.id + '.bin'), `${p.id} лежит в релизе rumap-packs`);
     assert.match(p.sha, /^[0-9a-f]{64}$/);
