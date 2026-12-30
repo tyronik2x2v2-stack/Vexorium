@@ -102,7 +102,7 @@ jobs:
           cat > work/diag.mjs <<'EOF'
           import fs from 'node:fs';
           import path from 'node:path';
-          import { ImgSet, parseBinIpl } from './../tools/gtasa/rw.mjs';
+          import { ImgSet, parseBinIpl, parseTxd } from './../tools/gtasa/rw.mjs';
           const lines = [];
           try {
             const walk = (d, acc = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); e.isDirectory() ? walk(p, acc) : acc.push(p); } return acc; };
@@ -156,14 +156,23 @@ jobs:
                 const inst = raw ? parseBinIpl(raw) : [];
                 lines.push(`IMGipl ${n}: ${inst.length} inst`);
               }
-              // заголовок nodes*.dat из папки Import: первые 5 int32
+              // все nodes*.dat в зипе: путь + заголовок (5 int32), сумма узлов
+              let totNodes = 0;
               for (const p of all) {
                 if (!/nodes\d+\.dat$/i.test(p)) continue;
                 const b = fs.readFileSync(p);
-                const ints = [0, 1, 2, 3, 4].map((i) => b.readUInt32LE(i * 4));
-                lines.push(`nodeshdr ${path.basename(p)} size=${b.length} ints=${ints.join(',')}`);
-                break;
+                const ints = b.length >= 20 ? [0, 1, 2, 3, 4].map((i) => b.readUInt32LE(i * 4)) : [];
+                if (ints[0] > 0 && ints[0] < 100000) totNodes += ints[0];
+                lines.push(`nodeshdr ${path.relative('work/raw', p)} size=${b.length} ints=${ints.join(',')}`);
               }
+              lines.push('nodes total (sane headers): ' + totNodes);
+              // гистограмма размеров текстур в txd мода
+              const hist = {};
+              for (const tn of img2.names('.txd')) {
+                const b = img2.get(tn); if (!b) continue;
+                for (const t of parseTxd(b)) { const k = t.w + 'x' + t.h; hist[k] = (hist[k] || 0) + 1; }
+              }
+              lines.push('txd texture sizes: ' + Object.entries(hist).sort((a, b2) => b2[1] - a[1]).map(([k, v]) => k + ':' + v).join(' '));
             }
             lines.push(`IPL bbox x[${minX.toFixed(0)}..${maxX.toFixed(0)}] z[${minZ.toFixed(0)}..${maxZ.toFixed(0)}] centroid ${(sx / nn).toFixed(0)},${(sz / nn).toFixed(0)} n=${nn}`);
           } catch (e) {

@@ -1,1 +1,1 @@
-RU diag run 6
+RU diag run 7
