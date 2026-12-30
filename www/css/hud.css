@@ -340,3 +340,55 @@
 }
 /* карточки слева поверх ленты чата: текст чата не просвечивает сквозь навигатор и карточку игрока */
 #mm-nav, #hud-bl { z-index: 6; }
+
+/* ===== 4.83.0: плоское меню «как сделал человек», кнопка Telegram, HUD компактнее на телефонах ===== */
+/* лаунчер без глянца: плоские тёмные панели, тонкие рамки, обычный шрифт, одна красная кнопка */
+#menu, #auth { --fh: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif; }
+.vx-photo { animation: none; opacity: .13; filter: grayscale(.5) brightness(.65); }
+.vx-aurora { display: none; }
+.boot-logo { animation: none; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+.boot-ring { display: none; }
+#menu .servers, #menu .menu-acc, #menu .news-card, .auth-panel { background: #191c24; border: 1px solid #2b2f3a; border-radius: 12px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#menu .srv { background: #1f232e; border: 1px solid #2b2f3a; border-radius: 10px; box-shadow: none; animation: none; }
+#menu .srv.sel { background: #282027; border-color: #3d2c33; box-shadow: inset 3px 0 0 #e03131; }
+#menu .srv-ico { border-radius: 8px; box-shadow: none; }
+#menu .menu-acc .av { background: #d92d20; box-shadow: none; }
+#menu .icon-btn { background: #1f232e; border: 1px solid #2b2f3a; border-radius: 10px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#menu .play-btn { background: #d92d20; border-radius: 12px; box-shadow: none; }
+#menu .play-btn::before, #menu .play-btn::after { display: none; }
+#menu .play-btn .pl-ico { background: rgba(0,0,0,.18); border-radius: 10px; box-shadow: none; }
+#menu .online-badge { background: #1f232e; border: 1px solid #2b2f3a; box-shadow: none; }
+.auth-hero img { animation: none; box-shadow: none; }
+.brand-t b { letter-spacing: 1px; }
+/* Telegram: синяя кнопка с белым самолётиком в круге */
+.tg-btn { display: flex; align-items: center; gap: 11px; margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: #229ed9; color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.25); box-shadow: 0 4px 14px rgba(34,158,217,.35); transition: transform .14s ease, filter .14s ease; -webkit-tap-highlight-color: transparent; }
+.tg-btn:hover { filter: brightness(1.07); }
+.tg-btn:active { transform: scale(.97); }
+.tg-ico { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #229ed9; }
+.tg-t { display: flex; flex-direction: column; line-height: 1.2; text-align: left; }
+.tg-t b { font-size: 15px; }
+.tg-t small { font-size: 11px; color: rgba(255,255,255,.82); }
+/* HUD на телефонах ещё компактнее: кнопки, полоски, деньги, миникарта и джойстик меньше */
+@media (pointer: coarse) and (max-width: 600px) {
+  :root { --tbs: 34px; }
+  #hud { --s: .88; }
+  .vt { width: 68px; }
+  #hud .hud-money { font-size: 17px; }
+}
+@media (pointer: coarse) and (max-height: 540px) {
+  :root { --tbs: 33px; }
+  #hud { --s: .85; }
+  #top-buttons { padding: 4px; gap: 4px; border-radius: 14px; }
+  .tb { border-radius: 11px; }
+  .hud-main { padding: 6px 8px; border-radius: 14px; }
+  .vt { width: 62px; }
+  #hud .hud-money { font-size: 16px; }
+  .hud-cash { padding: 4px 10px 4px 6px; margin-top: 4px; }
+  #minimap-wrap { width: min(132px, 26vh, 24vw); height: min(132px, 26vh, 24vw); }
+  #mm-nav { top: calc(16px + min(132px, 26vh, 24vw)); padding: 4px 9px; }
+  #chat, #chat-input-wrap { left: calc(max(10px, env(safe-area-inset-left)) + 8px + min(132px, 26vh, 24vw)); }
+  #chat { width: min(540px, max(170px, calc(100vw - 34px - min(132px, 26vh, 24vw) - 8 * var(--tbs) - 66px))); }
+  #hud-bl { top: calc(48px + min(132px, 26vh, 24vw)); }
+  #joystick { width: calc(104px * var(--joy, 1)); height: calc(104px * var(--joy, 1)); }
+}
+@media (prefers-reduced-motion: reduce) { .tg-btn { transition: none; } .tg-btn:active { transform: none; } }
