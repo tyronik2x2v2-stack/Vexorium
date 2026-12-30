@@ -4,7 +4,7 @@
 // snap(x, z) возвращает ближайшую дорожную точку {x,y,z} — ставит её gtasa-world по графу дорог карты.
 const POIS = [
   // [тип, название, цвет, иконка, dx, dz] — смещение цели от центра карты
-  ['cityhall', 'Мэрия', '#ffd24d', 'М', 0, 40],
+  ['cityhall', 'Мэрия', '#ffd24d', 'М', 170, 150],
   ['bank', 'Банк «Северный»', '#3ddc84', '$', 170, -150],
   ['market', 'Центральный рынок', '#ffcc00', '', -230, 190],
   ['police', 'Полиция', '#4c6ef5', '★', -90, -270],
@@ -41,8 +41,11 @@ const POIS = [
 const TREASURES = [[-2300, -2300], [2300, -2400], [-2400, 2300], [2400, 2400], [0, -2600], [0, 2600], [-2600, 0], [2600, 0], [-1200, -1250], [1250, -1150], [-1150, 1250], [1200, 1200], [-1900, 600], [700, -2050], [-650, 2050], [2050, 650]];
 const ROCKS = [[1150, -1050], [1250, -950], [1050, -950], [1150, -850], [-1750, 1450], [-1650, 1550], [1950, 1750], [-450, -2250]];
 
-export function ruPlaces(cx, cz, snap) {
-  const at = (dx, dz) => snap(cx + dx, cz + dz);
+export function ruPlaces(cx, cz, snap, hx = 2600, hz = 2600) {
+  // смещения в таблице заданы под карту ~5.2 км; у карты мода полу-размеры могут быть намного меньше —
+  // тогда цели масштабируются внутрь карты, иначе все точки слипаются на ближайших к окраинам узлах
+  const kx = Math.min(1, hx / 2600), kz = Math.min(1, hz / 2600);
+  const at = (dx, dz) => snap(cx + dx * kx, cz + dz * kz);
   const s0 = snap(cx, cz);
   const spawn = { x: s0.x, y: s0.y + 1.5, z: s0.z };
   const pois = POIS.map(([type, name, color, icon, dx, dz]) => {
@@ -59,8 +62,10 @@ export function ruPlaces(cx, cz, snap) {
     rocks: ROCKS.map(([dx, dz]) => { const p = at(dx, dz); return { x: p.x, y: p.y, z: p.z }; }),
     spawn,
     spawns: [['🏙 Центр России', spawn], ['🌲 Север', at(0, -1950)], ['🏭 Юг', at(0, 1950)], ['🌉 Запад', at(-1950, 0)], ['🏔 Восток', at(1950, 0)]],
-    jail: { ...spawn, exit: { ...spawn } },
-    arena: { cx: spawn.x, cz: spawn.z, y: spawn.y },
+    // тюрьма и арена — НЕ на спавне: иначе решётки стоят прямо на точке появления
+    // (выход из тюрьмы — по-прежнему спавн, туда выпускают после срока)
+    jail: (() => { const p = at(620, 780); return { x: p.x, y: p.y, z: p.z, exit: { ...spawn } }; })(),
+    arena: (() => { const p = at(-760, 560); return { cx: p.x, cz: p.z, y: p.y }; })(),
     loaderPick: plain('loader'), loaderDrop: plain('warehouse'), mineDrop: plain('miner'),
     taxiSpawn: work('taxi'), vanSpawn: work('courier'), busSpawn: work('bus'),
     garbageBase: work('garbage'), garbageDrop: plain('garbage'),

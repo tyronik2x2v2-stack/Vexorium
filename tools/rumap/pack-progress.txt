@@ -1,2 +1,2 @@
-manifest MB: 0.03
+manifest MB: 0.00
 PACK_OK

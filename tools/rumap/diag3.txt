@@ -1,0 +1,152 @@
+zip entries: 78
+gta.dat at: 00 - Copy to game folder/data/gta.dat
+--- gta.dat ---
+#
+# Load IDEs first, then the models and after that the IPLs
+#
+
+#IMG DATA\PATHS\CARREC.IMG
+#IMG DATA\SCRIPT\SCRIPT.IMG
+IMG MODELS\modfiles.IMG
+
+#SPLASH loadsc2
+
+#
+# Object types
+#
+IDE DATA\MAPS\russia\ruprops.IDE
+IDE DATA\MAPS\russia\builds.IDE
+IDE DATA\MAPS\generic\vegepart.IDE
+IDE DATA\MAPS\generic\barriers.IDE
+IDE DATA\MAPS\generic\dynamic.IDE
+IDE DATA\MAPS\generic\dynamic2.IDE
+IDE DATA\MAPS\generic\multiobj.IDE
+IDE DATA\MAPS\generic\procobj.IDE
+IDE DATA\MAPS\leveldes\levelxre.IDE
+IDE DATA\MAPS\leveldes\seabed.IDE
+IDE DATA\MAPS\russia\grnds.IDE
+
+# interiors
+#IDE DATA\MAPS\interior\props.IDE
+#IDE DATA\MAPS\interior\props2.IDE
+#IDE DATA\MAPS\interior\propext.IDE
+
+# vehicle upgrade models
+IDE DATA\MAPS\veh_mods\veh_mods.IDE
+
+# txd parents
+IDE DATA\TXDCUT.IDE
+
+# have to load map.zon before any of the IPLs
+IPL DATA\MAP.ZON
+# IPL DATA\NAVIG.ZON
+IPL DATA\INFO.ZON
+
+#
+# Scene information
+#
+
+#SPLASH loadsc2
+
+IPL DATA\MAPS\russia\props_1.IPL
+IPL DATA\MAPS\russia\builds_1.IPL
+IPL DATA\MAPS\russia\grnds_1.IPL
+
+
+# interiors
+
+# level design
+
+#
+#  Interiors
+#
+#SPLASH loadsc4
+
+
+
+
+
+
+
+
+
+
+rumap1.bin: magic=b'VXMAP01\n' size=21637723
+rumap1.bin: 214 files, 57632332 bytes
+rumap2.bin: magic=b'VXMAP01\n' size=32144385
+rumap2.bin: 333 files, 52277624 bytes
+radar.png in packs: True size=6952
+top10 by size: [["hd/4_3.bin", 4745204], ["hd/5_4.bin", 3773356], ["hd/4_4.bin", 3662456], ["hd/3_3.bin", 3401788], ["hd/2_3.bin", 3271592], ["hd/3_4.bin", 3267428], ["hd/3_2.bin", 2898252], ["hd/5_3.bin", 2667384], ["hd/4_2.bin", 1457144], ["hd/2_5.bin", 1159220]]
+manifest cell size: 160
+hd: 30 cells, x [-109..1043] z [-51..1141]
+lod: 29 cells, x [-107..1043] z [-51..1141]
+int: 1 cells, x [-722..-702] z [-19..-7]
+col cells: 62 water: 1
+nodes files in zip (path,size,nodeCount@0): []
+modfiles: work/raw/00 - Copy to game folder/models/modfiles.img 144566272
+img entries: txd=22 dff=105 ipl=0 ide=0 col=3 dat=0
+radar txd in img: 0 
+ipl in img (0): 
+nodes dat in img: 0 nonzero: 
+ide in img (0): 
+TXTIPL builds_1.IPL: inst~72 bytes=7591
+TXTIPL grnds_1.IPL: inst~49 bytes=2609
+TXTIPL props_1.IPL: inst~269 bytes=27238
+nodeshdr 01 - Import to gta3.img/Nodes10.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes11.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes12.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes13.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes14.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes15.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes16.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes17.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes18.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes19.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes20.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes21.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes22.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes23.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes24.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes25.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes26.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes27.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes28.dat size=3140 ints=46,28,18,29,94
+nodeshdr 01 - Import to gta3.img/Nodes29.dat size=3056 ints=43,36,7,34,84
+nodeshdr 01 - Import to gta3.img/Nodes30.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes31.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes32.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes33.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes34.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes35.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes36.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes37.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes38.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes39.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes40.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes41.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes42.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes43.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes44.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes45.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes46.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes47.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes48.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes49.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes50.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes51.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes52.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes53.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes54.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes55.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes56.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes57.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes58.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes59.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes60.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes61.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes62.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes63.dat size=788 ints=0,0,0,0,0
+nodeshdr 01 - Import to gta3.img/Nodes9.dat size=788 ints=0,0,0,0,0
+nodes total (sane headers): 89
+txd texture sizes: 512x512:227 512x256:45 256x256:40 1024x1024:39 1024x512:29 256x512:23 1024x256:12 128x128:10 512x1024:9 1024x2048:8 256x64:4 256x1024:4 512x64:4 64x64:4 512x128:4 128x256:4 32x32:3 256x128:3 1024x32:2 1024x128:2 32x128:2 512x32:2 128x16:1 32x512:1 2048x256:1 2048x1024:1 32x1024:1 128x512:1 1024x64:1
+IPL bbox x[1000000000..-1000000000] z[1000000000..-1000000000] centroid NaN,NaN n=0
