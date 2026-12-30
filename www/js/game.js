@@ -9,6 +9,7 @@ import { Pace, setPlain, tooSlow } from './lite.js';
 import { Sharpness, carSamples, leanScene, warmShaders } from './lean.js';
 import { gunPicSoon } from './gunpics.js';
 import { GtaWorld } from './gtasa-world.js';
+import { gtaNeed, gtaDownload, packBytes } from './gtafiles.js';
 import { useZones } from './zones.js';
 import { Player } from './player.js';
 import { Vehicle, beginVehicleFrame } from './entities.js';
@@ -139,7 +140,16 @@ export async function startGame({ profile, server, settings, net: authNet, saveP
   await tick();
   // Карта GTA San Andreas — из приватного локального пакета www/assets/gtasa/. Без пакета — встроенный город.
   let mapError = null;
-  G.world = await GtaWorld.open(renderer, scene, settings).catch((e) => { console.error('[GTA SA]', e); mapError = e; return null; });
+  if (server?.ru || G.ruWorld) G.ruWorld = true; // второй сервер «Русская зима»: своя карта России
+  if (G.ruWorld) {
+    try {
+      if (await gtaNeed('gtaru') > 0) {
+        onLoad?.('Скачивание карты России...', 0.32);
+        await gtaDownload((f) => onLoad?.('Скачивание карты России... ' + Math.round(f * 100) + '%', 0.32 + f * 0.15), 'gtaru', 'gtaru/');
+      }
+      G.world = await GtaWorld.open(renderer, scene, settings, (name) => packBytes('gtaru/' + name)).catch((e) => { console.error('[RU map]', e); mapError = e; return null; });
+    } catch (e) { console.error('[RU map]', e); mapError = e; G.world = null; }
+  } else G.world = await GtaWorld.open(renderer, scene, settings).catch((e) => { console.error('[GTA SA]', e); mapError = e; return null; });
   useZones(G.world ? 'sa' : 'v');
   if (!G.world) await loadCity((k) => onLoad?.('Загрузка города...', 0.3 + k * 0.2), renderer);
   if (!G.world) { G.world = new World(scene, settings.graphics); G.world.drawDistance = settings.drawDistance; }

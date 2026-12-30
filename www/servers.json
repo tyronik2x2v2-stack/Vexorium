@@ -4,5 +4,11 @@
     "url": "wss://vexorium-eu.onrender.com/ws",
     "desc": "Аккаунты, админка, сохранения на сервере",
     "color": "#ff3b3b"
+  },
+  {
+    "name": "Vexorium · Русская зима",
+    "url": "wss://vexorium-eu.onrender.com/wsru",
+    "desc": "Карта России · вечная зима · всё с чистого листа",
+    "color": "#74c0fc"
   }
 ]

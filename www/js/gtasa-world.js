@@ -5,6 +5,7 @@ import { G, rand, randi, pick, clamp, angleLerp } from './state.js';
 import { Traffic } from './traffic.js';
 import { GtaMap } from './gtasa-map.js';
 import { PLACES } from './gtasa-places.js';
+import { ruPlaces } from './gtaru-places.js';
 import { RACES, SPOTS } from './races.js';
 import { ZONE_NAMES } from './gtasa-names.js';
 import { CAR_COLORS, CAR_MODELS } from './models.js';
@@ -18,9 +19,16 @@ const PARK_MODELS = ['sedan', 'hatch', 'hatch', 'suv', 'muscle', 'sedan', 'sport
 const G0 = 18; // ускорение падения
 
 export class GtaWorld {
-  static async open(renderer, scene, settings) {
-    const map = await GtaMap.open(renderer, scene, settings.graphics);
-    return map && new GtaWorld(scene, map, settings);
+  static async open(renderer, scene, settings, load = null) {
+    const map = await GtaMap.open(renderer, scene, settings.graphics, './assets/gtasa/', load);
+    if (!map) return null;
+    if (!load) return new GtaWorld(scene, map, settings);
+    // «Русская зима»: центр карты считаем по ячейкам, точки ставит gtaru-places у ближайших дорог
+    const P = map.paths; let cx = 0, cz = 0; const hd = Object.values(map.m.cells.hd || {});
+    for (const b of hd) { cx += (b[0] + b[3]) / 2; cz += (b[2] + b[5]) / 2; }
+    if (hd.length) { cx /= hd.length; cz /= hd.length; }
+    const snap = (x, z) => { const i = P.nearest(x, z, null, true); return i >= 0 ? { x: P.x(i), y: P.y(i), z: P.z(i) } : { x, y: 60, z }; };
+    return new GtaWorld(scene, map, settings, ruPlaces(cx, cz, snap));
   }
 
   constructor(scene, map, settings, places = PLACES) {
