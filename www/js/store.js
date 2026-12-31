@@ -48,6 +48,17 @@ class Shop extends Wide {
   }
 }
 
+// ---------- барыга: петарды водится только у него ----------
+class Dealer extends Wide {
+  open() { if (this.root) return; this.begin('dealer', 'БАРЫ<i>ГА</i>', [['petard', 'Петарда', ITEMS.petard.d]], 'petard'); }
+  draw(top) {
+    if (!this.root) return; const p = G.profile, gp = G.gp, s = this.sec('goods', top);
+    s.append(el('bz-note', 'Тихо, без лишних вопросов. Петарда взрывает замок хранилища банка — больше её нигде не купить.', 'p'));
+    const t = ITEMS.petard;
+    s.append(tile(ic(t.d, t.c), t.name, esc(t.desc), btn(`Купить · ${fmtMoney(gp.off(t.price))}`, () => { if (gp.buyItem('petard')) this.draw(); }), p.inv.petard > 0 ? `У вас: ${p.inv.petard}` : ''));
+  }
+}
+
 // ---------- оружие: магазин и склад организации ----------
 const GUN_TABS = [['hand', 'Пистолеты', I.gun, ['pistol', 'silenced', 'deagle', 'taser']], ['shot', 'Дробовики', I.shot, ['shotgun', 'sawnoff', 'spas']], ['auto', 'Автоматы', I.auto, ['smg', 'uzi', 'tec9', 'rifle', 'm4', 'sniper']], ['melee', 'Холодное', I.knife, ['bat', 'knife', 'katana', 'baton']], ['boom', 'Взрывчатка', 'M12 8a6 6 0 1 0 .01 0M12 8V5h3l2-2', ['rpg', 'grenade', 'molotov']]];
 const barOf = (n, v, t) => `<div><small>${n}</small><i><b style="width:${Math.round(Math.max(0.04, Math.min(1, v)) * 100)}%"></b></i><em>${t}</em></div>`;
@@ -425,5 +436,5 @@ class Bank extends Wide {
     }
   }
 }
-export const shop = new Shop(), guns = new Guns(), bank = new Bank();
+export const shop = new Shop(), guns = new Guns(), bank = new Bank(), dealer = new Dealer();
 G.bank = bank; // сеть перерисовывает окно банка после ответов сервера
