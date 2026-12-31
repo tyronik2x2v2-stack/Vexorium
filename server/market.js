@@ -4,7 +4,7 @@ import { putCar, takeCar, slotsOf } from './donate.js';
 const DAY = 864e5;
 export const FEE = 0.05, MAX_LOTS = 6, LIFE = 7 * DAY, ITEM_MAX = 50;
 // вещи и потолок цены за штуку: втрое дороже магазина
-export const ITEM_PRICE = { burger: 40, water: 15, medkit: 250, repair: 400, canister: 120, lockpick: 150, bottle: 3, mandarin: 20, sparkler: 60, salut: 500, petard: 5000 };
+export const ITEM_PRICE = { burger: 40, water: 15, medkit: 250, repair: 400, canister: 120, lockpick: 150, bottle: 3, mandarin: 20, sparkler: 60, salut: 500, c4: 5000 };
 let ctx = null;
 import { stProxy } from './db.js';
 const _fb = {};

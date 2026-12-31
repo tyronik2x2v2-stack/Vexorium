@@ -1186,7 +1186,7 @@ input:focus, select:focus { border-color: var(--acc); box-shadow: 0 0 0 3px rgba
 #bankrob-alarm { height: 100%; width: 0; background: linear-gradient(90deg, #ffa94d, #ff3045); transition: width .2s; }
 #bankrob-info { font-size: 13px; font-weight: 700; color: #cfd6e4; text-align: center; min-height: 18px; }
 #bankrob-rep { min-width: 180px; padding: 12px 18px; font-size: 15px; }
-/* горящая петарда у хранилища: обратный отсчёт до взрыва */
-#petard-count { position: absolute; top: 11%; left: 50%; transform: translateX(-50%); z-index: 46; display: flex; align-items: baseline; gap: 10px; padding: 10px 22px; border-radius: 99px; background: rgba(20, 8, 4, 0.78); border: 2px solid #ff922b; box-shadow: 0 0 24px rgba(255, 146, 43, 0.45); color: #ffd8a8; font-size: 15px; font-weight: 800; letter-spacing: 0.4px; pointer-events: none; animation: petardPulse 0.5s ease-in-out infinite alternate; }
-#petard-count b { font-size: 34px; font-weight: 900; color: #ff6b3d; text-shadow: 0 0 14px rgba(255, 80, 40, 0.8); }
-@keyframes petardPulse { from { box-shadow: 0 0 12px rgba(255, 146, 43, 0.3); } to { box-shadow: 0 0 30px rgba(255, 146, 43, 0.65); } }
+/* активированная C4 у хранилища: обратный отсчёт до взрыва */
+#c4-count { position: absolute; top: 11%; left: 50%; transform: translateX(-50%); z-index: 46; display: flex; align-items: baseline; gap: 10px; padding: 10px 22px; border-radius: 99px; background: rgba(20, 8, 4, 0.78); border: 2px solid #ff922b; box-shadow: 0 0 24px rgba(255, 146, 43, 0.45); color: #ffd8a8; font-size: 15px; font-weight: 800; letter-spacing: 0.4px; pointer-events: none; animation: c4Pulse 0.5s ease-in-out infinite alternate; }
+#c4-count b { font-size: 34px; font-weight: 900; color: #ff6b3d; text-shadow: 0 0 14px rgba(255, 80, 40, 0.8); }
+@keyframes c4Pulse { from { box-shadow: 0 0 12px rgba(255, 146, 43, 0.3); } to { box-shadow: 0 0 30px rgba(255, 146, 43, 0.65); } }

@@ -14,7 +14,7 @@ const STAR_FULL = '★', STAR_EMPTY = '☆';
 // Каждая звезда розыска гаснет сама через 15 минут игры — даже если полиция вас так и не потеряла. Считается только
 // время в игре: на паузе, в меню, пока вы погибли или арестованы, счётчик стоит.
 export const STAR_DROP = 15 * 60;
-export const PETARD_T = 60, BANK_LOOT = 200000; // петарда пищит минуту и взрывает замок; добыча хранилища — $200 000 на команду
+export const C4_T = 60, BANK_LOOT = 200000; // C4 пикает минуту и взрывает замок; добыча хранилища — $200 000 на команду
 
 export class Crime {
   constructor() {
@@ -24,7 +24,7 @@ export class Crime {
     this.lockpick = null;
     this.bankRob = null;   // своё ограбление банка: { x, z, pos, dir, zoneX, prog, alarm, stars, share, count }
     this.bankJob = null;   // доля сообщника: { x, z, share, t, total, at }
-    this.petard = null;    // горящая петарда у хранилища: { t, beep }
+    this.c4 = null;    // активированная C4 у хранилища: { t, beep }
     this._bankWait = null; // резолвер ожидания ответа сервера по ограблению
     this.witnessT = 0;
     this.lastCrime = '';
@@ -85,7 +85,7 @@ export class Crime {
     if (this.lockpick) this.updateLockpick(dt);
     if (this.bankRob) this.updateBankRob(dt);
     if (this.bankJob) this.updateBankJob(dt);
-    if (this.petard) this.updatePetard(dt);
+    if (this.c4) this.updateC4(dt);
     if (!this.wanted) return;
     // розыск снимается ТОЛЬКО со временем: одна звезда за 15 минут игры —
     // то, что полиция потеряла вас из виду, звезду не снимает
@@ -325,8 +325,8 @@ export class Crime {
     this.commit('Ограбление магазина', 1);
   }
 
-  // ---------- Петарда и ограбление хранилища банка ----------
-  // Петарду покупают у барыги в лагере бездомных. В банке у двери хранилища её активируют:
+  // ---------- C4 и ограбление хранилища банка ----------
+  // C4 покупают у барыги в лагере бездомных. В банке у двери хранилища её активируют:
   // она минуту пищит (всё чаще к концу), потом взрывается и выбивает замок. Дальше сейф
   // сверлят дрелью. Как только хранилище вскрыто — добыча $200 000 (сервер подтверждает
   // состав и выдачу: bankstart/bankloot) и все пять звёзд розыска.
@@ -340,10 +340,10 @@ export class Crime {
 
   bankRes(m) { const r = this._bankWait; if (r) { this._bankWait = null; r(m); } }
 
-  // сейф можно сверлить, если петарда уже взорвала замок (окно — 10 минут после взрыва)
+  // сейф можно сверлить, если C4 уже взорвала замок (окно — 10 минут после взрыва)
   canDrill() { return (this.p.drillTill || 0) > Date.now(); }
 
-  activatePetard() {
+  activateC4() {
     const pl = G.player, p = this.p;
     if (this.bankRob || this.bankJob) { notify('Ограбление уже идёт', 'err'); return; }
     if (G.gp?.dead || G.gp?.arrested || pl.vehicle) return;
@@ -352,36 +352,36 @@ export class Crime {
     const cd = p.bankRobAt || 0;
     if (cd > Date.now()) { notify(`Хранилище ещё не наполнилось. Через ${Math.ceil((cd - Date.now()) / 60000)} мин.`, 'err'); return; }
     if (this.wanted >= 3) { notify('Сначала уйдите от полиции: розыск ниже трёх звёзд', 'err'); return; }
-    if (this.petard) { notify(`Петарда уже горит! Взрыв через ${Math.ceil(this.petard.t)} с`, 'info'); return; }
-    if (this.canDrill()) { notify('Замок уже выбит петардой — сверлите хранилище!', 'info'); return; }
-    if (!(p.inv?.petard > 0)) { notify('Нужна петарда. Её продаёт барыга у лагеря бездомных', 'err', 4500); return; }
-    p.inv.petard = Math.max(0, p.inv.petard - 1);
-    this.petard = { t: PETARD_T, beep: 0 };
-    chat.me(p.name, 'активировал петарду у двери хранилища');
-    notify('Петарда горит! Через минуту — взрыв, замок будет выбит. Потом быстро сверлите сейф!', 'info', 5000);
+    if (this.c4) { notify(`C4 уже активирована! Взрыв через ${Math.ceil(this.c4.t)} с`, 'info'); return; }
+    if (this.canDrill()) { notify('C4 уже взорвала замок — сверлите хранилище!', 'info'); return; }
+    if (!(p.inv?.c4 > 0)) { notify('Нужна взрывчатка C4. Её продаёт барыга у лагеря бездомных', 'err', 4500); return; }
+    p.inv.c4 = Math.max(0, p.inv.c4 - 1);
+    this.c4 = { t: C4_T, beep: 0 };
+    chat.me(p.name, 'прикрепил C4 к двери хранилища');
+    notify('C4 активирована! Через минуту — взрыв, замок будет выбит. Потом быстро сверлите сейф!', 'info', 5000);
     sfx.click?.();
     G.gp?.save?.();
   }
 
-  // петарда пищит быстрее и быстрее — и взрывается
-  updatePetard(dt) {
-    const r = this.petard;
+  // C4 пикает всё быстрее — и взрывается
+  updateC4(dt) {
+    const r = this.c4;
     if (!r) return;
     r.t -= dt;
     r.beep -= dt;
-    if (r.beep <= 0) { r.beep = 0.12 + Math.max(0, r.t) / PETARD_T * 0.7; sfx.click?.(); }
-    const box = $('petard-count');
+    if (r.beep <= 0) { r.beep = 0.12 + Math.max(0, r.t) / C4_T * 0.7; sfx.click?.(); }
+    const box = $('c4-count');
     if (box) { box.classList.remove('hidden'); const b = box.querySelector('b'); if (b) b.textContent = Math.max(0, Math.ceil(r.t)); }
-    if (r.t <= 0) this.explodePetard();
+    if (r.t <= 0) this.explodeC4();
   }
 
-  explodePetard() {
-    this.petard = null;
-    $('petard-count')?.classList.add('hidden');
+  explodeC4() {
+    this.c4 = null;
+    $('c4-count')?.classList.add('hidden');
     this.p.drillTill = Date.now() + 10 * 60000;
     sfx.explode?.();
-    chat.addLine('💥 Петарда взорвалась у хранилища! Замок выбит — сверлите сейф, пока есть время!', '#ff922b');
-    notify('Замок выбит петардой! Сверлите хранилище (точка у сейфа)', 'ok', 6000);
+    chat.addLine('💥 C4 взорвала замок хранилища! Сверлите сейф, пока есть время!', '#ff922b');
+    notify('Замок выбит C4! Сверлите хранилище (точка у сейфа)', 'ok', 6000);
     G.gp?.save?.();
   }
 
@@ -395,8 +395,8 @@ export class Crime {
     const cd = p.bankRobAt || 0;
     if (cd > Date.now()) { notify(`Хранилище ещё не наполнилось. Через ${Math.ceil((cd - Date.now()) / 60000)} мин.`, 'err'); return; }
     if (this.wanted >= 3) { notify('Сначала уйдите от полиции: розыск ниже трёх звёзд', 'err'); return; }
-    if (this.petard) { notify(`Петарда ещё горит. Взрыв через ${Math.ceil(this.petard.t)} с`, 'info'); return; }
-    if (!this.canDrill()) { notify(p.inv?.petard > 0 ? 'Сначала активируйте петарду у хранилища' : 'Сначала нужна петарда: купите её у барыги в лагере бездомных', 'err', 5000); return; }
+    if (this.c4) { notify(`C4 ещё не взорвалась. Взрыв через ${Math.ceil(this.c4.t)} с`, 'info'); return; }
+    if (!this.canDrill()) { notify(p.inv?.c4 > 0 ? 'Сначала активируйте C4 у хранилища' : 'Сначала нужна взрывчатка C4: купите её у барыги в лагере бездомных', 'err', 5000); return; }
     if (G.online) {
       const mates = [];
       for (const q of G.remotes.values()) {
@@ -451,7 +451,7 @@ export class Crime {
     if (r.alarm >= 50 && r.stars < 2) { r.stars = 2; this.commit('Срабатывает сигнализация банка', 2, { set: true }); }
     if (r.alarm >= 100) {
       this.p.bankRobAt = Date.now() + 10 * 60000;
-      this.p.drillTill = 0; // замок снова цел — нужна новая петарда
+      this.p.drillTill = 0; // замок снова цел — нужна новая взрывчатка C4
       this.endBankDrill('Сигнализация сработала! Хранилище не вскрылось', true);
       return;
     }
