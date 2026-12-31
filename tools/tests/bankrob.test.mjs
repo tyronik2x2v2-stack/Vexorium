@@ -37,6 +37,8 @@ test('клиент: C4 → взрыв замка → дрель → $200 000 →
   assert.ok(crime.includes('drillTill'), 'окно дрели после взрыва хранится в профиле');
   assert.ok(crime.includes('p.inv.c4 = Math.max(0, p.inv.c4 - 1)'), 'C4 тратится при активации');
   assert.ok(crime.includes('inv?.petard > 0') && crime.includes('inv.c4 = (G.profile.inv.c4 || 0) + n'), 'старая петарда в профиле превращается в C4');
+  assert.ok(crime.includes('bankCdBlock') && crime.includes("'bankinfo'") && crime.includes('3600000'), 'клиент знает часовой кулдаун именно этого банка');
+  assert.ok(!crime.includes('this.wanted >= 3'), 'большой розыск больше не запрещает ограбление');
   assert.ok(crime.includes("commit('Срабатывает сигнализация банка', 2"), 'сигнализация поднимает полицию заранее');
   assert.ok(net.includes("case 'bankres'") && net.includes("case 'bankgo'"), 'клиент слушает ответы сервера');
 });
@@ -52,7 +54,9 @@ test('сервер: состав команды, $200 000, одна выдача
   assert.ok(server.includes("case 'bankstart'") && server.includes("case 'bankloot'"), 'акты ограбления на месте');
   assert.ok(server.includes('const total = 200000'), 'добыча хранилища — $200 000');
   assert.ok(server.includes('bankHeist.paid.has(p.id)'), 'доля выдаётся один раз');
-  assert.ok(server.includes('acc.bankRobAt'), 'серверный кулдаун после выдачи');
+  assert.ok(!server.includes('acc.bankRobAt'), 'личного кулдауна банка больше нет');
+  assert.ok(server.includes("case 'bankinfo'") && server.includes("putKV('bankcd'"), 'кулдаун банка хранится на сервере');
+  assert.ok(server.includes('3600000'), 'банк закрыт на час после ограбления');
   assert.ok(server.includes('!LAW.includes(q.f)'), 'полиции в команде нет');
   assert.ok(server.includes('let bankHeist = null'), 'одно ограбление за раз');
 });
