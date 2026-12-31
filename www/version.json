@@ -1,8 +1,10 @@
 {
- "version": "4.87.1",
+ "version": "4.88.0",
  "date": "2026-12-31",
  "notes": [
-  "Исправлена ошибка загрузки игры после 4.87.0: окно барыги теперь не пересекается с окном автосалона"
+  "Вместо петарды теперь C4: взрывчатку за 5000 покупают у барыги у лагеря бездомных, активируют у двери хранилища в банке — минуту пикает всё быстрее, потом взрывает замок, дальше сейф сверлят дрелью",
+  "В банке сделан проход за стойку к хранилищу: между кассами 3 и 4 стекло и стойка прерываются, за прилавок теперь можно пройти",
+  "Добыча хранилища — 200 000 долларов на команду, а за вскрытие дают все пять звёзд розыска"
  ],
  "shell": 1,
  "shells": {
@@ -12,8 +14,8 @@
  "files": [
   {
    "path": "index.html",
-   "size": 44254,
-   "hash": "0e87edb86b770c0989527e9d6cf7505d0227f663ced635afcd32cd1fcaf37a12"
+   "size": 44238,
+   "hash": "c247e3393f40e7f5f06a48adc2c7efa4e2243d9b162a49553db78ab5e1597abd"
   },
   {
    "path": "account-email.html",
@@ -602,8 +604,8 @@
   },
   {
    "path": "css/style.css",
-   "size": 117313,
-   "hash": "a106c6940cbfe43a126ec6766180dba9cf01e30b87e5601e7094a56cb0cb19c0"
+   "size": 117299,
+   "hash": "fd0c91cdf244b9742f7cff163e28388cf6a432bfcdc33200b157a8820b1a2d14"
   },
   {
    "path": "fonts/russo-one-cyrillic-400-normal.woff2",
@@ -797,8 +799,8 @@
   },
   {
    "path": "js/crime.js",
-   "size": 29270,
-   "hash": "ffdc4ca4b259fdc21a423e1c3b03bc59c63c965291b86d62ce40f569d55074bc"
+   "size": 29063,
+   "hash": "6c270927681687bf49688087c35f4f76e0b294c8237ef86a9ebfcd7b4a2ea8bd"
   },
   {
    "path": "js/daily.js",
@@ -892,8 +894,8 @@
   },
   {
    "path": "js/gameplay.js",
-   "size": 104707,
-   "hash": "45dd7adbcf3f46217af0c570faf437a8a3e60b980e1d6bf7f9e819d145e103cb"
+   "size": 104691,
+   "hash": "a49981e943be8bb9c7533c002b55b74cf8168d7ed3c9fd3d2aab6992c963a17c"
   },
   {
    "path": "js/garage.js",
@@ -982,8 +984,8 @@
   },
   {
    "path": "js/interiors.js",
-   "size": 87226,
-   "hash": "2425c69aa0ff09c0b5889d3d9bab1fe6fcd96fac0cfe3c510c4c43295f5d238c"
+   "size": 87476,
+   "hash": "c3c61c5f279f677822aea98c5f140dc4d5d21aa082d7d7efb379bcec773be3e3"
   },
   {
    "path": "js/inventory.js",
@@ -992,8 +994,8 @@
   },
   {
    "path": "js/items.js",
-   "size": 3085,
-   "hash": "abe8465768e08f64d55ca67f847496b6fc12463ff18eb4bd2445763869eded3d"
+   "size": 3049,
+   "hash": "6e9424c3cd052f73e446924c1b6616d799cc93aaaee4a9b0b006d06c8f76d363"
   },
   {
    "path": "js/jobs2.js",
@@ -1012,8 +1014,8 @@
   },
   {
    "path": "js/kg.js",
-   "size": 2021,
-   "hash": "022889541befc6d9065357dd5dae5255e98d0437dacc405ae8ffdd9de1ca7cef"
+   "size": 2017,
+   "hash": "3a2e5c789cb90ee2755bf1a6a3405e3a4c71301b75faf6947d65c6c96570ba46"
   },
   {
    "path": "js/launcher.js",
@@ -1198,7 +1200,7 @@
   {
    "path": "js/state.js",
    "size": 1641,
-   "hash": "de745e5f8524658974a1ebd0818c5dc34514861414b72c9f6c1f43fadaf7b9c8"
+   "hash": "0d761ab6888e891102e4c6bceb9229743a07425e89513c2c78e19eb68dbc0e47"
   },
   {
    "path": "js/storage.js",
@@ -1207,8 +1209,8 @@
   },
   {
    "path": "js/store.js",
-   "size": 40945,
-   "hash": "d557da37321ffb7f532c9fffc5fcacb6ff8d43afcfb81d2ed4e401582f009bf6"
+   "size": 40881,
+   "hash": "f5a259e391029d580dfc8cc31598ef6cce0bb50637ce04e059a6253f9a05d963"
   },
   {
    "path": "js/street.js",

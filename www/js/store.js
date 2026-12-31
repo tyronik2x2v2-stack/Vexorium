@@ -48,14 +48,14 @@ class Shop extends Wide {
   }
 }
 
-// ---------- барыга: петарды водится только у него ----------
+// ---------- барыга: C4 водится только у него ----------
 class Dealer extends Wide {
-  open() { if (this.root) return; this.begin('dealer', 'БАРЫ<i>ГА</i>', [['petard', 'Петарда', ITEMS.petard.d]], 'petard'); }
+  open() { if (this.root) return; this.begin('dealer', 'БАРЫ<i>ГА</i>', [['c4', 'C4', ITEMS.c4.d]], 'c4'); }
   draw(top) {
     if (!this.root) return; const p = G.profile, gp = G.gp, s = this.sec('goods', top);
-    s.append(el('bz-note', 'Тихо, без лишних вопросов. Петарда взрывает замок хранилища банка — больше её нигде не купить.', 'p'));
-    const t = ITEMS.petard;
-    s.append(tile(ic(t.d, t.c), t.name, esc(t.desc), btn(`Купить · ${fmtMoney(gp.off(t.price))}`, () => { if (gp.buyItem('petard')) this.draw(); }), p.inv.petard > 0 ? `У вас: ${p.inv.petard}` : ''));
+    s.append(el('bz-note', 'Тихо, без лишних вопросов. C4 взрывает замок хранилища банка — больше её нигде не купить.', 'p'));
+    const t = ITEMS.c4;
+    s.append(tile(ic(t.d, t.c), t.name, esc(t.desc), btn(`Купить · ${fmtMoney(gp.off(t.price))}`, () => { if (gp.buyItem('c4')) this.draw(); }), p.inv.c4 > 0 ? `У вас: ${p.inv.c4}` : ''));
   }
 }
 

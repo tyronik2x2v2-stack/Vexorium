@@ -993,7 +993,7 @@ export class Gameplay {
     if (!p.inv[k]) { notify('У вас нет: ' + itemInfo(k).name, 'err'); return; }
     if (k === 'bottle') { notify('Бутылки сдаются в магазине 24/7', 'info'); return; }
     if (k === 'lockpick') { G.crime.startLockpick(); return; }
-    if (k === 'petard') { notify('Петарда активируется у двери хранилища в банке', 'info'); return; }
+    if (k === 'c4') { notify('C4 активируется у двери хранилища в банке', 'info'); return; }
     if (k === 'salut' || k === 'sparkler') { G.holiday.use(k); return; }
     if (k === 'mandarin') { p.hunger = Math.min(100, p.hunger + 15); p.health = Math.min(100, p.health + 3); chat.me(p.name, 'съел мандарин'); sfx.eat(); track('eat'); }
     else if (k === 'burger') { p.hunger = Math.min(100, p.hunger + 35); chat.me(p.name, 'съел бургер'); sfx.eat(); track('eat'); }
