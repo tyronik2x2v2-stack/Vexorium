@@ -36,6 +36,7 @@ test('клиент: C4 → взрыв замка → дрель → $200 000 →
   assert.ok(crime.includes("commit('Ограбление банка', 5"), 'вскрытое хранилище даёт все пять звёзд');
   assert.ok(crime.includes('drillTill'), 'окно дрели после взрыва хранится в профиле');
   assert.ok(crime.includes('p.inv.c4 = Math.max(0, p.inv.c4 - 1)'), 'C4 тратится при активации');
+  assert.ok(crime.includes('inv?.petard > 0') && crime.includes('inv.c4 = (G.profile.inv.c4 || 0) + n'), 'старая петарда в профиле превращается в C4');
   assert.ok(crime.includes("commit('Срабатывает сигнализация банка', 2"), 'сигнализация поднимает полицию заранее');
   assert.ok(net.includes("case 'bankres'") && net.includes("case 'bankgo'"), 'клиент слушает ответы сервера');
 });

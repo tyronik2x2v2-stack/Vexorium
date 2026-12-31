@@ -18,6 +18,7 @@ export const C4_T = 60, BANK_LOOT = 200000; // C4 пикает минуту и �
 
 export class Crime {
   constructor() {
+    if (G.profile.inv?.petard > 0) { const n = G.profile.inv.petard; delete G.profile.inv.petard; G.profile.inv.c4 = (G.profile.inv.c4 || 0) + n; } // петарду из 4.87.x заменили на C4
     this.wanted = G.profile.wanted || 0;
     this.robbery = null;   // { poi, t, total }
     this.robCooldown = {}; // poi index -> время окончания
