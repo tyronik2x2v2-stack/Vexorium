@@ -14,18 +14,17 @@ const STAR_FULL = '★', STAR_EMPTY = '☆';
 // Каждая звезда розыска гаснет сама через 15 минут игры — даже если полиция вас так и не потеряла. Считается только
 // время в игре: на паузе, в меню, пока вы погибли или арестованы, счётчик стоит.
 export const STAR_DROP = 15 * 60;
-export const BANK_BASE = 15000, BANK_PER = 3000; // добыча хранилища: база + за каждого сообщника, делится поровну
+export const PETARD_T = 60, BANK_LOOT = 200000; // петарда пищит минуту и взрывает замок; добыча хранилища — $200 000 на команду
 
 export class Crime {
   constructor() {
     this.wanted = G.profile.wanted || 0;
-    this.lostT = 0;        // сколько секунд полиция не видит игрока
-    this.seen = false;
     this.robbery = null;   // { poi, t, total }
     this.robCooldown = {}; // poi index -> время окончания
     this.lockpick = null;
     this.bankRob = null;   // своё ограбление банка: { x, z, pos, dir, zoneX, prog, alarm, stars, share, count }
     this.bankJob = null;   // доля сообщника: { x, z, share, t, total, at }
+    this.petard = null;    // горящая петарда у хранилища: { t, beep }
     this._bankWait = null; // резолвер ожидания ответа сервера по ограблению
     this.witnessT = 0;
     this.lastCrime = '';
@@ -40,7 +39,6 @@ export class Crime {
     if (isLaw(this.p.faction) && opts.policeOk) return;
     const before = this.wanted;
     this.wanted = clamp(opts.set ? Math.max(this.wanted, stars) : this.wanted + stars, 0, 5);
-    this.lostT = 0;
     if (this.wanted > before) this.starT = 0; // новая звезда — отсчёт пятнадцати минут заново
     this.p.starT = this.starT;
     this.lastCrime = reason;
@@ -72,11 +70,10 @@ export class Crime {
     const had = this.wanted > 0;
     this.wanted = 0;
     this.p.wanted = 0;
-    this.lostT = 0;
     this.starT = 0;
     this.p.starT = 0;
     this.renderStars();
-    if (had && !silent) { chat.addLine('[Розыск] Полиция потеряла вас из виду. Розыск снят.', '#8ce99a'); notify('Розыск снят', 'ok'); }
+    if (had && !silent) { chat.addLine('[Розыск] Время розыска истекло: все звёзды сняты.', '#8ce99a'); notify('Розыск снят', 'ok'); }
   }
 
   renderStars() {
@@ -88,22 +85,17 @@ export class Crime {
     if (this.lockpick) this.updateLockpick(dt);
     if (this.bankRob) this.updateBankRob(dt);
     if (this.bankJob) this.updateBankJob(dt);
+    if (this.petard) this.updatePetard(dt);
     if (!this.wanted) return;
-    // звёзды гаснут, когда полиция не видит игрока
-    this.seen = !!G.police?.copNear(50);
-    const el = $('hud-wanted');
-    if (this.seen || G.gp?.arrested) this.lostT = 0;
-    else this.lostT += dt;
-    el?.classList.toggle('blink', !this.seen);
-    // звёзды гаснут, когда полиция потеряла игрока из виду (быстрее) — и сами по себе, по одной за 15 минут игры
+    // розыск снимается ТОЛЬКО со временем: одна звезда за 15 минут игры —
+    // то, что полиция потеряла вас из виду, звезду не снимает
     const playing = !G.paused && !G.gp?.dead && !G.gp?.arrested;
+    $('hud-wanted')?.classList.remove('blink');
     if (playing) {
       this.starT += dt;
       this.p.starT = this.starT;
-      if (this.starT >= STAR_DROP) { this.starT = 0; this.p.starT = 0; this.dropStar('прошло 15 минут игры'); return; }
+      if (this.starT >= STAR_DROP) { this.starT = 0; this.p.starT = 0; this.dropStar('прошло 15 минут игры'); }
     }
-    const need = 18 + this.wanted * 7;
-    if (this.lostT > need) { this.lostT = 0; this.dropStar('полиция потеряла вас'); }
   }
 
   // снять одну звезду розыска
@@ -333,10 +325,11 @@ export class Crime {
     this.commit('Ограбление магазина', 1);
   }
 
-  // ---------- Ограбление хранилища банка ----------
-  // Команда из трёх человек у двери хранилища (онлайн — реальные игроки рядом), дрель с мини-игрой:
-  // стрелка в зелёной зоне двигает взлом, мимо — шумит сигнализация. Дошёл до 100% — хранилище открыто,
-  // каждый участник забирает свою долю (сервер подтверждает состав и выдачу: bankstart/bankloot).
+  // ---------- Петарда и ограбление хранилища банка ----------
+  // Петарду покупают у барыги в лагере бездомных. В банке у двери хранилища её активируют:
+  // она минуту пищит (всё чаще к концу), потом взрывается и выбивает замок. Дальше сейф
+  // сверлят дрелью. Как только хранилище вскрыто — добыча $200 000 (сервер подтверждает
+  // состав и выдачу: bankstart/bankloot) и все пять звёзд розыска.
   bankAsk(payload) {
     return new Promise((res) => {
       this._bankWait = res;
@@ -346,6 +339,51 @@ export class Crime {
   }
 
   bankRes(m) { const r = this._bankWait; if (r) { this._bankWait = null; r(m); } }
+
+  // сейф можно сверлить, если петарда уже взорвала замок (окно — 10 минут после взрыва)
+  canDrill() { return (this.p.drillTill || 0) > Date.now(); }
+
+  activatePetard() {
+    const pl = G.player, p = this.p;
+    if (this.bankRob || this.bankJob) { notify('Ограбление уже идёт', 'err'); return; }
+    if (G.gp?.dead || G.gp?.arrested || pl.vehicle) return;
+    if ((p.level || 1) < 3) { notify('Ограбление хранилища доступно с 3 уровня', 'err'); return; }
+    if (isLaw(p.faction)) { notify('Сотрудник полиции не грабит банк', 'err'); return; }
+    const cd = p.bankRobAt || 0;
+    if (cd > Date.now()) { notify(`Хранилище ещё не наполнилось. Через ${Math.ceil((cd - Date.now()) / 60000)} мин.`, 'err'); return; }
+    if (this.wanted >= 3) { notify('Сначала уйдите от полиции: розыск ниже трёх звёзд', 'err'); return; }
+    if (this.petard) { notify(`Петарда уже горит! Взрыв через ${Math.ceil(this.petard.t)} с`, 'info'); return; }
+    if (this.canDrill()) { notify('Замок уже выбит петардой — сверлите хранилище!', 'info'); return; }
+    if (!(p.inv?.petard > 0)) { notify('Нужна петарда. Её продаёт барыга у лагеря бездомных', 'err', 4500); return; }
+    p.inv.petard = Math.max(0, p.inv.petard - 1);
+    this.petard = { t: PETARD_T, beep: 0 };
+    chat.me(p.name, 'активировал петарду у двери хранилища');
+    notify('Петарда горит! Через минуту — взрыв, замок будет выбит. Потом быстро сверлите сейф!', 'info', 5000);
+    sfx.click?.();
+    G.gp?.save?.();
+  }
+
+  // петарда пищит быстрее и быстрее — и взрывается
+  updatePetard(dt) {
+    const r = this.petard;
+    if (!r) return;
+    r.t -= dt;
+    r.beep -= dt;
+    if (r.beep <= 0) { r.beep = 0.12 + Math.max(0, r.t) / PETARD_T * 0.7; sfx.click?.(); }
+    const box = $('petard-count');
+    if (box) { box.classList.remove('hidden'); const b = box.querySelector('b'); if (b) b.textContent = Math.max(0, Math.ceil(r.t)); }
+    if (r.t <= 0) this.explodePetard();
+  }
+
+  explodePetard() {
+    this.petard = null;
+    $('petard-count')?.classList.add('hidden');
+    this.p.drillTill = Date.now() + 10 * 60000;
+    sfx.explode?.();
+    chat.addLine('💥 Петарда взорвалась у хранилища! Замок выбит — сверлите сейф, пока есть время!', '#ff922b');
+    notify('Замок выбит петардой! Сверлите хранилище (точка у сейфа)', 'ok', 6000);
+    G.gp?.save?.();
+  }
 
   async startBankRob() {
     const pl = G.player, p = this.p;
@@ -357,6 +395,8 @@ export class Crime {
     const cd = p.bankRobAt || 0;
     if (cd > Date.now()) { notify(`Хранилище ещё не наполнилось. Через ${Math.ceil((cd - Date.now()) / 60000)} мин.`, 'err'); return; }
     if (this.wanted >= 3) { notify('Сначала уйдите от полиции: розыск ниже трёх звёзд', 'err'); return; }
+    if (this.petard) { notify(`Петарда ещё горит. Взрыв через ${Math.ceil(this.petard.t)} с`, 'info'); return; }
+    if (!this.canDrill()) { notify(p.inv?.petard > 0 ? 'Сначала активируйте петарду у хранилища' : 'Сначала нужна петарда: купите её у барыги в лагере бездомных', 'err', 5000); return; }
     if (G.online) {
       const mates = [];
       for (const q of G.remotes.values()) {
@@ -365,12 +405,12 @@ export class Crime {
         if (Math.hypot(q.x - pl.x, q.z - pl.z) <= 40) mates.push(q.id);
       }
       if (mates.length < 2) { notify(`Нужна команда: рядом ${mates.length + 1} из 3. Позовите сообщников в банк и встаньте у хранилища`, 'err', 5500); return; }
-      notify('Сообщники на месте. Договариваемся...', 'info', 2500);
+      notify('Замок выбит. Сообщники на месте. Договариваемся...', 'info', 2500);
       const r = await this.bankAsk({ t: 'bankstart', ids: mates });
       if (!r?.ok) { notify(r?.error || 'Сервер не подтвердил ограбление', 'err', 5000); return; }
       this.beginBankDrill(r.share, r.members || mates.length + 1);
     } else {
-      this.beginBankDrill(BANK_BASE, 1);
+      this.beginBankDrill(BANK_LOOT, 1);
     }
   }
 
@@ -378,7 +418,7 @@ export class Crime {
     const pl = G.player;
     this.bankRob = { x: pl.x, z: pl.z, pos: 0, dir: 1, zoneX: rand(0.1, 0.65), prog: 0, alarm: 0, stars: 0, share, count, last: '' };
     pl.anim = 'mine';
-    chat.me(this.p.name, 'поставил дрель на дверь хранилища');
+    chat.me(this.p.name, 'приставил дрель к сейфу хранилища');
     $('bankrob').classList.remove('hidden');
     input.enabled = false;
     input.keys?.clear?.();
@@ -411,6 +451,7 @@ export class Crime {
     if (r.alarm >= 50 && r.stars < 2) { r.stars = 2; this.commit('Срабатывает сигнализация банка', 2, { set: true }); }
     if (r.alarm >= 100) {
       this.p.bankRobAt = Date.now() + 10 * 60000;
+      this.p.drillTill = 0; // замок снова цел — нужна новая петарда
       this.endBankDrill('Сигнализация сработала! Хранилище не вскрылось', true);
       return;
     }
@@ -441,7 +482,6 @@ export class Crime {
     if (!r) return;
     if (msg) notify(msg, 'err', 4500);
     if (loud) this.commit('Попытка ограбления банка', 3, { set: true });
-    else if (msg) this.p.bankRobAt = Date.now() + 5 * 60000;
     G.gp?.save?.();
   }
 
@@ -449,8 +489,9 @@ export class Crime {
     const r = this.bankRob;
     if (!r) return;
     const share = r.share;
+    this.p.drillTill = 0;
     this.endBankDrill('');
-    this.commit('Ограбление банка', 4, { set: true });
+    this.commit('Ограбление банка', 5, { set: true });
     chat.addLine('Хранилище открыто! Забирайте деньги и уходите от полиции!', '#51cf66');
     sfx.levelup?.();
     if (G.online) {
@@ -500,10 +541,9 @@ export class Crime {
     $('crime-bar').classList.add('hidden');
     const m = G.online ? await this.bankAsk({ t: 'bankloot' }) : { ok: true, loot: j.share };
     if (!m?.ok) { notify(m?.error || 'Долю не отдали', 'err', 5000); return; }
-    this.commit('Ограбление банка', 3, { set: true });
+    this.commit('Ограбление банка', 5, { set: true });
     this.grantBankLoot(m.loot || j.share, true);
   }
-
 
   commands() {
     return {

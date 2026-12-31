@@ -5,7 +5,7 @@ import { G, rand, randi, pick, fmtMoney, clamp } from './state.js';
 import { enterCar, leaveCar, canAnimate } from './carentry.js';
 import { dealer, tuning, tickTrial } from './garage.js';
 import { serviceDo, serviceApply, serviceState, startEngine, svcOf } from './service.js';
-import { shop, bank } from './store.js';
+import { shop, dealer, bank } from './store.js';
 import { addJobPlaces, isExtra, extraMenu, updateExtra, extraAct, endExtra, EXTRA_NAME } from './jobs2.js';
 import { addJobXp, jobBonus, jobXpText, jobXpList, jobLevel, jobXpOf, JOB_NAME } from './jobxp.js';
 const JOB_PAY = /^за (участок|ящик|мешок|чемодан|руду|остановку|поездку|доставку|угон|рейс|охрану|маршрут|подачу)/;
@@ -117,7 +117,7 @@ export class Gameplay {
       taxi: () => this.jobMenu('taxi'), courier: () => this.jobMenu('courier'),
       garbage: () => this.jobMenu('garbage'), bus: () => this.jobMenu('bus'), gardener: () => this.jobMenu('gardener'), porter: () => this.jobMenu('porter'), pizza: () => this.jobMenu('pizza'),
       thief: () => this.jobMenu('thief'), truck: () => this.jobMenu('truck'), guard: () => this.jobMenu('guard'),
-      gang_north: () => G.factions.gangMenu('gang_north'), gang_south: () => G.factions.gangMenu('gang_south'), camp: () => G.street.camp(),
+      gang_north: () => G.factions.gangMenu('gang_north'), gang_south: () => G.factions.gangMenu('gang_south'), camp: () => G.street.camp(), baryga: () => dealer.open(),
       gang_east: () => G.factions.gangMenu('gang_east'), mafia: () => G.factions.orgMenu('mafia'), fbi: () => G.factions.orgMenu('fbi'),
       army: () => G.factions.orgMenu('army'), gov: () => G.factions.orgMenu('gov'), news: () => G.factions.orgMenu('news'),
       fire: () => G.factions.orgMenu('fire'), casino: () => this.casino(), arena: () => G.duel?.menu(), race: (poi) => G.fun.gate(poi),
@@ -127,13 +127,14 @@ export class Gameplay {
       cityhall: 'Мэрия', bank: 'Банк', atm: 'Банкомат', shop: 'Магазин', gas: 'Заправить', dealer: 'Автосалон', tuning: 'Мастерская', school: 'Автошкола',
       hospital: 'Больница', police: 'Полиция', rent: 'Аренда', loader: 'Работа', miner: 'Работа', taxi: 'Работа', courier: 'Работа',
       garbage: 'Работа', bus: 'Работа', gardener: 'Работа', porter: 'Работа', pizza: 'Работа',
-      gang_north: 'Штаб банды', gang_south: 'Штаб банды', camp: 'Суп и ночлег',
+      gang_north: 'Штаб банды', gang_south: 'Штаб банды', camp: 'Суп и ночлег', baryga: 'Барыга',
       gang_east: 'Штаб банды', mafia: 'Особняк', fbi: 'ФБР', army: 'Воинская часть', gov: 'Правительство', news: 'Редакция СМИ',
       fire: 'Пожарная часть', casino: 'Казино', arena: 'Арена: дуэль', race: 'Гонка', thief: 'Угон', truck: 'Автобаза', guard: 'Инкассация',
       bar: 'Бар', food: 'Кафе', clothes: 'Одежда', gym: 'Спортзал', service: 'Автосервис', warehouse: 'Склад',
     };
     this.H = H; this.labels = labels;
     addJobPlaces(w); // угон, автобаза и инкассация: места устройства ставятся рядом с тем, что уже есть на карте
+    if (!w.pois.some((q) => q.type === 'baryga')) { const c = w.pois.find((q) => q.type === 'camp'); if (c) w.pois.push({ type: 'baryga', name: 'Барыга', x: c.x + 3, y: c.y || 0, z: c.z + 8, color: '#ff922b', icon: '🧨' }); } // барыга у лагеря бездомных (на карте SA лагерь приходит из набора мест)
     for (const poi of w.pois) this.addPoiPoint(poi);
     // дома: часть уже куплена ботами
     for (const h of w.houses) {
@@ -992,6 +993,7 @@ export class Gameplay {
     if (!p.inv[k]) { notify('У вас нет: ' + itemInfo(k).name, 'err'); return; }
     if (k === 'bottle') { notify('Бутылки сдаются в магазине 24/7', 'info'); return; }
     if (k === 'lockpick') { G.crime.startLockpick(); return; }
+    if (k === 'petard') { notify('Петарда активируется у двери хранилища в банке', 'info'); return; }
     if (k === 'salut' || k === 'sparkler') { G.holiday.use(k); return; }
     if (k === 'mandarin') { p.hunger = Math.min(100, p.hunger + 15); p.health = Math.min(100, p.health + 3); chat.me(p.name, 'съел мандарин'); sfx.eat(); track('eat'); }
     else if (k === 'burger') { p.hunger = Math.min(100, p.hunger + 35); chat.me(p.name, 'съел бургер'); sfx.eat(); track('eat'); }

@@ -833,6 +833,7 @@ export class World {
         this.prop('dumpster', cx - 20, SIDEWALK_H, cz - 12, 0, 1, 1.2);
         this.prop('shopping_cart', cx + 6, SIDEWALK_H, cz + 14, 0.8);
         this.poi('camp', 'Лагерь бездомных', cx, cz + 4, '#c0a070', '⛺');
+        this.poi('baryga', 'Барыга', cx + 3, cz + 10, '#ff922b', '🧨');
         break;
       }
       case 'villa': {

@@ -790,7 +790,7 @@ function handle(p, m) {
       const mates = ids.map((id) => players.get(id)).filter((q) => q && q !== p && Math.hypot(q.x - p.x, q.z - p.z) <= 42 && !LAW.includes(q.f));
       if (mates.length < 2) { fail(`Нужно минимум 3 человека у хранилища. Рядом: ${mates.length + 1}`); break; }
       const members = [p.id, ...mates.map((q) => q.id)];
-      const total = Math.min(30000, 15000 + 3000 * (members.length - 1));
+      const total = 200000; // в хранилище всегда $200 000 — делится поровну на команду
       const share = Math.floor(total / members.length);
       bankHeist = { by: p.id, members: new Set(members), paid: new Set(), at: Date.now(), share, total };
       for (const q of mates) send(q, { t: 'bankgo', by: p.id, x: p.x, z: p.z, share, total });
@@ -802,7 +802,7 @@ function handle(p, m) {
       if (!bankHeist || Date.now() - bankHeist.at > 8 * 60000) { bankHeist = null; fail('Хранилище уже закрыто'); break; }
       if (!bankHeist.members.has(p.id)) { fail('Вы не в команде ограбления'); break; }
       if (bankHeist.paid.has(p.id)) { fail('Доля уже получена'); break; }
-      if (Date.now() - bankHeist.at < 40000) { fail('Хранилище ещё не вскрыто'); break; }
+      if (Date.now() - bankHeist.at < 10000) { fail('Хранилище ещё не вскрыто'); break; } // дрель после взрыва петарды не бывает мгновенной
       bankHeist.paid.add(p.id);
       p.acc.bankRobAt = Date.now() + 30 * 60000;
       db.putAccount(key(p.acc.name), p.acc);
