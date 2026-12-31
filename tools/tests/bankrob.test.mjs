@@ -23,7 +23,7 @@ test('петарда: предмет, цена, вес — и только у б
   assert.ok(market.includes('petard: 5000'), 'сервер знает цену петарды');
   assert.ok(kg.includes('petard: 1'), 'у петарды есть вес');
   assert.ok(store.includes('class Dealer') && store.includes("this.begin('dealer'"), 'окно барыги есть');
-  assert.ok(gameplay.includes("baryga: () => dealer.open()"), 'точка барыги открывает его окно');
+  assert.ok(gameplay.includes("baryga: () => baryga.open()"), 'точка барыги открывает его окно');
   assert.ok(world.includes("this.poi('baryga', 'Барыга'"), 'барыга стоит у лагеря бездомных');
   assert.ok(gameplay.includes("q.type === 'camp'"), 'на SA-карте барыга ставится рядом с лагерем');
 });

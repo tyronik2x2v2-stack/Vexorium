@@ -436,5 +436,5 @@ class Bank extends Wide {
     }
   }
 }
-export const shop = new Shop(), guns = new Guns(), bank = new Bank(), dealer = new Dealer();
+export const shop = new Shop(), guns = new Guns(), bank = new Bank(), baryga = new Dealer();
 G.bank = bank; // сеть перерисовывает окно банка после ответов сервера

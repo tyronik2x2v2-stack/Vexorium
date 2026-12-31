@@ -5,7 +5,7 @@ import { G, rand, randi, pick, fmtMoney, clamp } from './state.js';
 import { enterCar, leaveCar, canAnimate } from './carentry.js';
 import { dealer, tuning, tickTrial } from './garage.js';
 import { serviceDo, serviceApply, serviceState, startEngine, svcOf } from './service.js';
-import { shop, dealer, bank } from './store.js';
+import { shop, baryga, bank } from './store.js';
 import { addJobPlaces, isExtra, extraMenu, updateExtra, extraAct, endExtra, EXTRA_NAME } from './jobs2.js';
 import { addJobXp, jobBonus, jobXpText, jobXpList, jobLevel, jobXpOf, JOB_NAME } from './jobxp.js';
 const JOB_PAY = /^за (участок|ящик|мешок|чемодан|руду|остановку|поездку|доставку|угон|рейс|охрану|маршрут|подачу)/;
@@ -117,7 +117,7 @@ export class Gameplay {
       taxi: () => this.jobMenu('taxi'), courier: () => this.jobMenu('courier'),
       garbage: () => this.jobMenu('garbage'), bus: () => this.jobMenu('bus'), gardener: () => this.jobMenu('gardener'), porter: () => this.jobMenu('porter'), pizza: () => this.jobMenu('pizza'),
       thief: () => this.jobMenu('thief'), truck: () => this.jobMenu('truck'), guard: () => this.jobMenu('guard'),
-      gang_north: () => G.factions.gangMenu('gang_north'), gang_south: () => G.factions.gangMenu('gang_south'), camp: () => G.street.camp(), baryga: () => dealer.open(),
+      gang_north: () => G.factions.gangMenu('gang_north'), gang_south: () => G.factions.gangMenu('gang_south'), camp: () => G.street.camp(), baryga: () => baryga.open(),
       gang_east: () => G.factions.gangMenu('gang_east'), mafia: () => G.factions.orgMenu('mafia'), fbi: () => G.factions.orgMenu('fbi'),
       army: () => G.factions.orgMenu('army'), gov: () => G.factions.orgMenu('gov'), news: () => G.factions.orgMenu('news'),
       fire: () => G.factions.orgMenu('fire'), casino: () => this.casino(), arena: () => G.duel?.menu(), race: (poi) => G.fun.gate(poi),
