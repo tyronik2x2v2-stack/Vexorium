@@ -61,6 +61,7 @@ const WORLDS = {
 };
 for (const w of Object.values(WORLDS)) {
   w.houses = (await w.db.getKV('houses')) || {};
+  w.bankCd = (await w.db.getKV('bankcd')) || {}; // когда каждый банк снова можно грабить (общий кулдаун на банк)
   w.st = { city: {}, fam: {}, market: {}, bank: {}, terr: {}, promos: {}, plates: {}, races: {} };
   w.st.famBy = new Map(); w.st.wars = new Map(); w.st.ground = new Map();
 }
@@ -782,17 +783,24 @@ function handle(p, m) {
       console.log(`[перевод] ${p.name} → ${to.name}: $${sum}`);
       break;
     }
+    case 'bankinfo': {
+      const bk = String(m.bank || 'bank').slice(0, 40);
+      send(p, { t: 'bankres', ok: true, left: Math.max(0, (p.world.bankCd?.[bk] || 0) - Date.now()) });
+      break;
+    }
     case 'bankstart': {
       const fail = (error) => send(p, { t: 'bankres', ok: false, error });
       if (bankHeist && Date.now() - bankHeist.at < 8 * 60000) { fail('Ограбление уже идёт'); break; }
-      if ((p.acc.bankRobAt || 0) > Date.now()) { fail(`Хранилище пусто. Ещё ${Math.ceil((p.acc.bankRobAt - Date.now()) / 60000)} мин.`); break; }
+      const bk = String(m.bank || 'bank').slice(0, 40);
+      const cdLeft = (p.world.bankCd?.[bk] || 0) - Date.now();
+      if (cdLeft > 0) { fail(`Этот банк недавно ограбили. До следующего ограбления: ${Math.ceil(cdLeft / 60000)} мин`); break; }
       const ids = [...new Set((Array.isArray(m.ids) ? m.ids : []).map(Number).filter((x) => Number.isInteger(x) && x > 0 && x !== p.id))].slice(0, 6);
       const mates = ids.map((id) => players.get(id)).filter((q) => q && q !== p && Math.hypot(q.x - p.x, q.z - p.z) <= 42 && !LAW.includes(q.f));
       if (mates.length < 2) { fail(`Нужно минимум 3 человека у хранилища. Рядом: ${mates.length + 1}`); break; }
       const members = [p.id, ...mates.map((q) => q.id)];
       const total = 200000; // в хранилище всегда $200 000 — делится поровну на команду
       const share = Math.floor(total / members.length);
-      bankHeist = { by: p.id, members: new Set(members), paid: new Set(), at: Date.now(), share, total };
+      bankHeist = { by: p.id, members: new Set(members), paid: new Set(), at: Date.now(), share, total, bank: bk };
       for (const q of mates) send(q, { t: 'bankgo', by: p.id, x: p.x, z: p.z, share, total });
       send(p, { t: 'bankres', ok: true, share, total, members: members.length });
       break;
@@ -804,8 +812,7 @@ function handle(p, m) {
       if (bankHeist.paid.has(p.id)) { fail('Доля уже получена'); break; }
       if (Date.now() - bankHeist.at < 10000) { fail('Хранилище ещё не вскрыто'); break; } // дрель после взрыва C4 не бывает мгновенной
       bankHeist.paid.add(p.id);
-      p.acc.bankRobAt = Date.now() + 30 * 60000;
-      db.putAccount(key(p.acc.name), p.acc);
+      if (bankHeist.paid.size === 1 && bankHeist.bank) { p.world.bankCd[bankHeist.bank] = Date.now() + 3600000; db.putKV('bankcd', p.world.bankCd); } // банк закрыт на час для всех игроков
       const loot = bankHeist.share;
       if (bankHeist.paid.size >= bankHeist.members.size) bankHeist = null;
       send(p, { t: 'bankres', ok: true, loot, mine: 1 });

@@ -330,7 +330,8 @@ export class Crime {
   // C4 покупают у барыги в лагере бездомных. В банке у двери хранилища её активируют:
   // она минуту пищит (всё чаще к концу), потом взрывается и выбивает замок. Дальше сейф
   // сверлят дрелью. Как только хранилище вскрыто — добыча $200 000 (сервер подтверждает
-  // состав и выдачу: bankstart/bankloot) и все пять звёзд розыска.
+  // состав и выдачу: bankstart/bankloot) и все пять звёзд розыска. После ограбления этот
+  // банк закрыт на час — для всех игроков; другие банки можно грабить сразу.
   bankAsk(payload) {
     return new Promise((res) => {
       this._bankWait = res;
@@ -344,18 +345,29 @@ export class Crime {
   // сейф можно сверлить, если C4 уже взорвала замок (окно — 10 минут после взрыва)
   canDrill() { return (this.p.drillTill || 0) > Date.now(); }
 
-  activateC4() {
+  // ключ этого банка: координаты его точки входа в мире (у всех игроков одинаковые)
+  bankKey() { const i = G.interior; return i && Number.isFinite(i.x) ? `${Math.round(i.x)},${Math.round(i.z)}` : 'bank'; }
+
+  // сколько осталось кулдауна этого банка по локальному кэшу профиля (офлайн); онлайн точнее знает сервер
+  bankCdLeft(key) { return Math.max(0, (this.p.bankCd?.[key || this.bankKey()] || 0) - Date.now()); }
+
+  bankCdBlock(key) {
+    const left = this.bankCdLeft(key);
+    if (left > 0) notify(`Этот банк недавно ограбили. Следующее ограбление через ${Math.ceil(left / 60000)} мин`, 'err', 4500);
+    return left > 0;
+  }
+
+  async activateC4() {
     const pl = G.player, p = this.p;
     if (this.bankRob || this.bankJob) { notify('Ограбление уже идёт', 'err'); return; }
     if (G.gp?.dead || G.gp?.arrested || pl.vehicle) return;
     if ((p.level || 1) < 3) { notify('Ограбление хранилища доступно с 3 уровня', 'err'); return; }
     if (isLaw(p.faction)) { notify('Сотрудник полиции не грабит банк', 'err'); return; }
-    const cd = p.bankRobAt || 0;
-    if (cd > Date.now()) { notify(`Хранилище ещё не наполнилось. Через ${Math.ceil((cd - Date.now()) / 60000)} мин.`, 'err'); return; }
-    if (this.wanted >= 3) { notify('Сначала уйдите от полиции: розыск ниже трёх звёзд', 'err'); return; }
+    if (this.bankCdBlock()) return; // банк недавно ограбили — час на восстановление, для всех игроков
     if (this.c4) { notify(`C4 уже активирована! Взрыв через ${Math.ceil(this.c4.t)} с`, 'info'); return; }
     if (this.canDrill()) { notify('C4 уже взорвала замок — сверлите хранилище!', 'info'); return; }
     if (!(p.inv?.c4 > 0)) { notify('Нужна взрывчатка C4. Её продаёт барыга у лагеря бездомных', 'err', 4500); return; }
+    if (G.online) { const r = await this.bankAsk({ t: 'bankinfo', bank: this.bankKey() }); if ((r?.left || 0) > 0) { notify(`Этот банк недавно ограбили. Следующее ограбление через ${Math.ceil(r.left / 60000)} мин`, 'err', 4500); return; } } // серверный кулдаун банка — C4 не тратим впустую
     p.inv.c4 = Math.max(0, p.inv.c4 - 1);
     this.c4 = { t: C4_T, beep: 0 };
     chat.me(p.name, 'прикрепил C4 к двери хранилища');
@@ -393,9 +405,7 @@ export class Crime {
     if (pl.vehicle) { notify('Выйдите из транспорта', 'err'); return; }
     if ((p.level || 1) < 3) { notify('Ограбление хранилища доступно с 3 уровня', 'err'); return; }
     if (isLaw(p.faction)) { notify('Сотрудник полиции не грабит банк', 'err'); return; }
-    const cd = p.bankRobAt || 0;
-    if (cd > Date.now()) { notify(`Хранилище ещё не наполнилось. Через ${Math.ceil((cd - Date.now()) / 60000)} мин.`, 'err'); return; }
-    if (this.wanted >= 3) { notify('Сначала уйдите от полиции: розыск ниже трёх звёзд', 'err'); return; }
+    if (this.bankCdBlock()) return; // банк недавно ограбили — час на восстановление, для всех игроков
     if (this.c4) { notify(`C4 ещё не взорвалась. Взрыв через ${Math.ceil(this.c4.t)} с`, 'info'); return; }
     if (!this.canDrill()) { notify(p.inv?.c4 > 0 ? 'Сначала активируйте C4 у хранилища' : 'Сначала нужна взрывчатка C4: купите её у барыги в лагере бездомных', 'err', 5000); return; }
     if (G.online) {
@@ -407,7 +417,7 @@ export class Crime {
       }
       if (mates.length < 2) { notify(`Нужна команда: рядом ${mates.length + 1} из 3. Позовите сообщников в банк и встаньте у хранилища`, 'err', 5500); return; }
       notify('Замок выбит. Сообщники на месте. Договариваемся...', 'info', 2500);
-      const r = await this.bankAsk({ t: 'bankstart', ids: mates });
+      const r = await this.bankAsk({ t: 'bankstart', ids: mates, bank: this.bankKey() });
       if (!r?.ok) { notify(r?.error || 'Сервер не подтвердил ограбление', 'err', 5000); return; }
       this.beginBankDrill(r.share, r.members || mates.length + 1);
     } else {
@@ -451,7 +461,6 @@ export class Crime {
     r.alarm = Math.min(100, r.alarm + dt * 0.55);
     if (r.alarm >= 50 && r.stars < 2) { r.stars = 2; this.commit('Срабатывает сигнализация банка', 2, { set: true }); }
     if (r.alarm >= 100) {
-      this.p.bankRobAt = Date.now() + 10 * 60000;
       this.p.drillTill = 0; // замок снова цел — нужна новая взрывчатка C4
       this.endBankDrill('Сигнализация сработала! Хранилище не вскрылось', true);
       return;
@@ -506,7 +515,7 @@ export class Crime {
 
   grantBankLoot(sum, member) {
     const p = this.p;
-    p.bankRobAt = Date.now() + 30 * 60000;
+    p.bankCd = { ...(p.bankCd || {}), [this.bankKey()]: Date.now() + 3600000 }; // этот банк закрыт на час — для всех игроков
     G.gp.addMoney(sum, member ? 'доля из хранилища банка' : 'из хранилища банка');
     notify(`Добыча: +${fmtMoney(sum)}. Уходите от полиции!`, 'ok', 6000);
     chat.addLine(`Вы ${member ? 'получили долю' : 'забрали из хранилища'} ${fmtMoney(sum)}. Уходите!`, '#51cf66');
