@@ -81,6 +81,20 @@ export class Crime {
     drawStars(this.wanted);
   }
 
+  // сервер задал уровень розыска напрямую (админ-команда /clearwanted)
+  setWanted(n) {
+    n = clamp(Number(n) || 0, 0, 5);
+    if (n === 0) this.clear(true);
+    else {
+      if (n > this.wanted) this.starT = 0;
+      this.wanted = n;
+      this.p.wanted = n;
+      this.p.starT = this.starT;
+      this.renderStars();
+    }
+    G.gp?.save?.();
+  }
+
   update(dt) {
     if (this.robbery) this.updateRobbery(dt);
     if (this.lockpick) this.updateLockpick(dt);

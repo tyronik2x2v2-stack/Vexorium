@@ -1038,7 +1038,7 @@ function duelEnd(d, winner, why) {
 const ADMIN_HELP = [
   [1, '/a [текст] — админ-чат · /ans [id] [ответ] — ответ на репорт · /admins · /goto [id] · /gethere [id] · /toroad [id] — на дорогу · /spec [id] — следить'],
   [1, '/kick [id] [причина] · /mute [id] [мин] [причина] · /unmute [id] · /freeze [id] · /unfreeze [id] · /slap [id]'],
-  [2, '/jail [id] [мин] [причина] (деморган) · /unjail [id] · /sethp [id] [hp] · /tpc [x] [z] · /ann [текст] — объявление'],
+  [2, '/jail [id] [мин] [причина] (деморган) · /unjail [id] · /sethp [id] [hp] · /tpc [x] [z] · /ann [текст] — объявление · /clearwanted [id] — полностью снять розыск'],
   [3, '/ban [id или ник] [дней, 0 = навсегда] [причина] · /unban [ник] · /setskin [id] [скин] · /getstats [id]'],
   [4, '/givemoney [id] [сумма] · /setlevel [id] [lvl] · /makeleader [id] [орг] · /setfaction [id] [орг] [ранг]'],
   [5, '/makeadmin [id или ник] [0-5] · /freehouse [номер дома] · /terreset — сброс территорий банд · /payday — выдать общий PayDay всем онлайн'],
@@ -1110,6 +1110,15 @@ function command(p, c, a) {
       t.adminJail = mins ? Date.now() + mins * 60000 : 0;
       send(t, { t: 'adm', a: 'jail', sec: mins * 60 });
       broadcast({ t: 'sys', text: mins ? `Администратор ${p.name} посадил ${t.name} в деморган на ${mins} мин. Причина: ${rest(2) || '—'}` : `${p.name} выпустил ${t.name} из деморгана`, color: '#ff8787' });
+      return;
+    }
+    case 'clearwanted': {
+      const t = a[0] ? target(t0) : p; if (!t) return;
+      t.acc.profile.wanted = 0; t.acc.profile.starT = 0; t.w = 0;
+      db.putAccount(key(t.name), t.acc);
+      send(t, { t: 'adm', a: 'wanted', w: 0 });
+      broadcast({ t: 'sys', text: `Администратор ${p.name} полностью снял розыск с ${t.name}`, color: '#51cf66' });
+      toAdmins(`[A] ${p.name} снял розыск с ${t.name}`, '#ffa8a8');
       return;
     }
     case 'sethp': { const t = target(t0); if (!t) return; send(t, { t: 'adm', a: 'hp', hp: int(Number(a[1]), 0, 100, 100) }); sys(p, 'Готово'); return; }

@@ -38,3 +38,13 @@ test('все серверные админ-команды есть в клиен
   const missing = [...new Set(srvCmds)].filter((c) => !clientList.includes(`'${c}'`));
   assert.deepEqual(missing, [], `клиент не пересылает на сервер: ${missing.join(', ')}`);
 });
+
+test('clearwanted: админ полностью снимает розыск игроку', () => {
+  const crime = read('../../www/js/crime.js');
+  assert.ok(server.includes("case 'clearwanted':"), 'команда на сервере (уровень 2)');
+  assert.ok(server.includes("/clearwanted [id] — полностью снять розыск"), 'есть в /ahelp');
+  assert.ok(server.includes("t.acc.profile.wanted = 0; t.acc.profile.starT = 0; t.w = 0;"), 'розыск занулён на сервере и в сохранении');
+  assert.ok(server.includes("{ t: 'adm', a: 'wanted', w: 0 }"), 'сервер шлёт игроку снятие розыска');
+  assert.ok(net.includes("case 'wanted': G.crime?.setWanted?.(Number(m.w) || 0);"), 'клиент принимает wanted от сервера');
+  assert.ok(crime.includes('setWanted(n)'), 'клиент умеет задать розыск с сервера');
+});
