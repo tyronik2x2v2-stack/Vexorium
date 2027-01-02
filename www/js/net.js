@@ -641,6 +641,7 @@ export class Net {
       case 'money_set': p.cash = Number(m.cash) || 0; p.bank = Number(m.bank) || 0; chat.err('Сервер отклонил изменение денег'); break;
       case 'level': p.level = Number(m.level) || 1; p.exp = 0; break;
       case 'skin': p.skin = Number(m.skin) || 0; pl.setSkin(p.skin); break;
+      case 'wanted': G.crime?.setWanted?.(Number(m.w) || 0); break; // админ полностью снял розыск
       case 'admin': G.admin = Number(m.level) || 0; break;
       case 'freeze': pl.busy = m.on ? 1e9 : 0; notify(m.on ? 'Вас заморозил администратор' : 'Вы разморожены', 'info'); break;
       case 'slap': pl.vy = 9; p.health = Math.max(1, p.health - 5); break;
